@@ -291,6 +291,57 @@
             color: #fff; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 14px;
         }
         .btn-direction.return-mode { background: #e67e22; }
+        .btn-sample {
+            background-color: #3498db; color: white; border: none; padding: 6px 12px;
+            cursor: pointer; border-radius: 4px; font-family: inherit; font-weight: bold;
+        }
+        .btn-sample:hover { background-color: #2980b9; }
+        .transport-tabs {
+            display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0); padding: 8px;
+            border-radius: 10px; border: 1px solid #cbd5e1;
+        }
+        .transport-tab-btn {
+            padding: 8px 14px; border: none; background: transparent; color: #334155;
+            font-weight: bold; cursor: pointer; border-radius: 7px; font-family: inherit; font-size: 15px;
+        }
+        .transport-tab-btn:hover { background: #e2e8f0; }
+        .transport-tab-btn.active { background: #2c3e50; color: #fff; }
+        .transport-subpanel { display: none; }
+        .transport-subpanel.active { display: block; }
+        .sub-tab-bar {
+            display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;
+        }
+        .sub-tab-btn {
+            padding: 6px 14px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569;
+            font-weight: bold; cursor: pointer; border-radius: 6px; font-family: inherit; font-size: 14px;
+        }
+        .sub-tab-btn.active { background: #3498db; color: #fff; border-color: #2980b9; }
+        .sub-tab-panel { display: none; }
+        .sub-tab-panel.active { display: block; }
+        .transport-card {
+            background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 15px;
+        }
+        .metro-matrix-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid #2c3e50; border-radius: 6px; }
+        .metro-matrix-table { border-collapse: collapse; width: max-content; min-width: 100%; margin-bottom: 0; }
+        .metro-matrix-table th, .metro-matrix-table td { border: 1px solid #2c3e50; padding: 4px 6px; font-size: 13px; text-align: center; }
+        .metro-matrix-table th.ga-num { background: #e6b85c; color: #fff; font-weight: bold; }
+        .metro-matrix-table th.ga-name { background: #fff; color: #1e3a5f; min-width: 72px; }
+        .metro-matrix-table td.diag-cell { background: #f5dfb3; }
+        .metro-matrix-table input.matrix-fare-inp { width: 64px; text-align: center; border: none; background: transparent; font-family: inherit; font-size: 13px; padding: 3px 2px; }
+        .metro-snake-wrap {
+            display: inline-flex; flex-direction: column; gap: 6px; padding: 14px; background: #f8fafc;
+            border: 1px solid #cbd5e1; border-radius: 10px; max-width: 100%; overflow-x: auto; margin-bottom: 14px; box-sizing: border-box;
+        }
+        .metro-snake-row { display: flex; align-items: center; gap: 8px; }
+        .metro-node {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-width: 130px; padding: 8px 10px; background: #fff; border: 2px solid #2563eb;
+            border-radius: 12px; cursor: grab;
+        }
+        .metro-node-top { font-size: 11px; font-weight: bold; color: #2563eb; margin-bottom: 2px; }
+        .metro-node-name { font-size: 14px; font-weight: bold; color: #0f172a; text-align: center; }
+        .metro-arrow-h { font-size: 18px; font-weight: bold; color: #2563eb; user-select: none; }
         /* --- KẾT THÚC CHỈNH SỬA MODULE CSS --- */
     </style>
 </head>
@@ -399,11 +450,7 @@
                     </thead>
                     <tbody id="add-expense-tbody"></tbody>
                 </table>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-                    <button type="button" class="btn-add-row" style="margin-top:0;" onclick="addExtraModalRow()">+ Thêm dòng</button>
-                    <button type="button" class="btn-add-row" style="margin-top:0; background:#3498db;" onclick="openSampleManagerModal()">⚙️ Mẫu gốc</button>
-                    <button type="button" class="btn-add-row" style="margin-top:0; background:#8e44ad;" onclick="openQuickTransportModal()">🚌 Bus / METRO / Train / Airline / Ưu đãi</button>
-                </div>
+                <<button type="button" class="btn-add-row" onclick="addExtraModalRow()">+ Thêm dòng</button>
                 <button type="button" class="btn-save-wide" onclick="confirmAddItem()">Hoàn thành</button>
             </div>
         </div>
@@ -455,46 +502,321 @@
             </div>
         </div>
 
-        <div id="modal-sample-mgr" class="modal-wide" style="z-index: 1040;">
+        <!-- MENU BÁNH RĂNG -->
+        <div id="modal-settings-menu" class="modal-wide" style="z-index: 1035;">
+            <div class="modal-wide-content" style="max-width: 400px; text-align: center;">
+                <span class="modal-close" onclick="closeSettingsMenu()">&times;</span>
+                <h3 style="margin-top:0; color:#2c3e50; text-transform:uppercase;">⚙️ Cấu Hình Hệ Thống</h3>
+                <button type="button" class="btn-save-wide" style="background:#3498db; margin-top:10px;" onclick="closeSettingsMenu(); openSampleModal();">📋 Quản Lý Chi Tiêu Mẫu (Mẫu gốc)</button>
+                <button type="button" class="btn-save-wide" style="background:#8e44ad; margin-top:12px;" onclick="closeSettingsMenu(); openTransportManagerModal();">🚌 Quản Lý Di Chuyển & Ưu Đãi</button>
+            </div>
+        </div>
+
+        <!-- MODAL QUẢN LÝ CHI TIÊU MẪU (GIỐNG KẾ HOẠCH) -->
+        <div id="modal-sample" class="modal-wide" style="z-index: 1040;">
             <div class="modal-wide-content">
-                <span class="modal-close" onclick="closeSampleManagerModal()">&times;</span>
-                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Quản Lý Chi Tiêu Mẫu (Đồng Bộ Kế Hoạch)</h3>
+                <span class="modal-close" onclick="closeSampleModal()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Quản Lý Chi Tiêu Mẫu</h3>
                 <table class="modal-table">
                     <thead>
                         <tr>
-                            <th style="width:6%;">STT</th>
-                            <th style="width:34%;">Nội dung chi</th>
-                            <th style="width:30%;">Đối tượng chi</th>
-                            <th style="width:20%;">Giá tiền (VNĐ)</th>
-                            <th style="width:10%;">Xóa</th>
+                            <th style="width: 5%;">STT</th>
+                            <th style="width: 35%;">Nội dung chi</th>
+                            <th style="width: 30%;">Đối tượng chi</th>
+                            <th style="width: 15%;">Giá tiền (VNĐ)</th>
+                            <th style="width: 10%;">Cấu hình</th>
+                            <th style="width: 5%;">Xóa</th>
                         </tr>
                     </thead>
-                    <tbody id="tbody-sample-mgr"></tbody>
+                    <tbody id="modal-sample-tbody"></tbody>
                 </table>
-                <button type="button" class="btn-add-row" onclick="addSampleMgrRow()">+ Thêm mẫu</button>
-                <button type="button" class="btn-save-wide" style="background:#27ae60;" onclick="saveSampleManagerModal()">💾 Lưu & Đồng bộ</button>
+                <button type="button" class="btn-add-row" onclick="addSampleRow()">+ Thêm mẫu</button>
+                <button type="button" class="btn-save-wide" onclick="saveAndCloseSampleModal()">Lưu & Đồng Bộ</button>
             </div>
         </div>
 
-        <div id="modal-quick-transport" class="modal-wide" style="z-index: 1045;">
-            <div class="modal-wide-content" style="max-width: 680px;">
-                <span class="modal-close" onclick="closeQuickTransportModal()">&times;</span>
-                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Thêm & Đồng Bộ Di Chuyển / Ưu Đãi</h3>
-                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; justify-content:center;">
-                    <button type="button" class="btn-select qt-tab-btn" style="background:#2c3e50;" onclick="switchQuickTransportTab('bus', this)">🚌 Bus</button>
-                    <button type="button" class="btn-select qt-tab-btn" style="background:#95a5a6;" onclick="switchQuickTransportTab('metro', this)">🚇 METRO</button>
-                    <button type="button" class="btn-select qt-tab-btn" style="background:#95a5a6;" onclick="switchQuickTransportTab('train', this)">🚆 Train</button>
-                    <button type="button" class="btn-select qt-tab-btn" style="background:#95a5a6;" onclick="switchQuickTransportTab('airline', this)">✈️ Airline</button>
-                    <button type="button" class="btn-select qt-tab-btn" style="background:#95a5a6;" onclick="switchQuickTransportTab('promo', this)">🎁 Ưu đãi</button>
+        <!-- MODAL CẤU HÌNH DANH MỤC ÁP DỤNG CHO MẪU -->
+        <div id="modal-sample-config" class="modal-wide" style="z-index: 1050;">
+            <div class="modal-wide-content" style="max-width: 400px;">
+                <span class="modal-close" onclick="closeSampleConfig()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Danh Mục Áp Dụng</h3>
+                <div id="config-toggles-container" style="margin: 15px 0;"></div>
+                <button type="button" class="btn-save-wide" onclick="saveSampleConfig()">Xác nhận</button>
+            </div>
+        </div>
+
+        <!-- MODAL QUẢN LÝ DI CHUYỂN & ƯU ĐÃI (GIỐNG KẾ HOẠCH) -->
+        <div id="modal-transport-mgr" class="modal-wide" style="z-index: 1042;">
+            <div class="modal-wide-content" style="width: 960px;">
+                <span class="modal-close" onclick="closeTransportManagerModal()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Quản Lý Di Chuyển & Ưu Đãi</h3>
+                <datalist id="transport-operators-datalist"></datalist>
+
+                <div class="transport-tabs">
+                    <button type="button" class="transport-tab-btn active" onclick="switchTransportTab('bus', this)">🚌 Bus</button>
+                    <button type="button" class="transport-tab-btn" onclick="switchTransportTab('metro', this)">🚇 METRO</button>
+                    <button type="button" class="transport-tab-btn" onclick="switchTransportTab('train', this)">🚆 Train</button>
+                    <button type="button" class="transport-tab-btn" onclick="switchTransportTab('airline', this)">✈️ Airline</button>
+                    <button type="button" class="transport-tab-btn" onclick="switchTransportTab('operator', this)">🏢 Vận hành & Quản lý</button>
+                    <button type="button" class="transport-tab-btn" onclick="switchTransportTab('promo', this)">🎁 Ưu đãi</button>
                 </div>
-                <div id="qt-form-box" style="background:#f8fafc; padding:14px; border:1px solid #cbd5e1; border-radius:6px;"></div>
-                <button type="button" class="btn-save-wide" style="background:#27ae60;" onclick="saveQuickTransportItem()">💾 Thêm & Đồng bộ sang Kế Hoạch</button>
-                <div id="qt-list-box" style="margin-top:14px; max-height:180px; overflow-y:auto;"></div>
+
+                <div id="tpanel-bus" class="transport-subpanel active">
+                    <div class="transport-card">
+                        <div class="sub-tab-bar">
+                            <button type="button" class="sub-tab-btn active" onclick="switchSubTab('bus', 'list', this)">1. Danh sách Chuyến (Tuyến)</button>
+                            <button type="button" class="sub-tab-btn" onclick="switchSubTab('bus', 'fare', this)">2. Mệnh giá vé</button>
+                        </div>
+                        <div id="subpanel-bus-list" class="sub-tab-panel active">
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:5%;">STT</th>
+                                        <th style="width:12%;">Tuyến</th>
+                                        <th style="width:16%;">Đơn vị vận hành</th>
+                                        <th style="width:16%;">Trung tâm quản lý</th>
+                                        <th style="width:14%;">Bến đầu</th>
+                                        <th style="width:14%;">Bến cuối</th>
+                                        <th style="width:15%;">Giá vé</th>
+                                        <th style="width:8%;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-bus"></tbody>
+                            </table>
+                            <button type="button" class="btn-add-row" onclick="openTransportItemModal('bus', -1)">+ Thêm tuyến Bus</button>
+                        </div>
+                        <div id="subpanel-bus-fare" class="sub-tab-panel">
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:10%;">STT</th>
+                                        <th style="width:45%;">Loại vé</th>
+                                        <th style="width:35%;">Giá tiền (VNĐ)</th>
+                                        <th style="width:10%;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-bus-fare"></tbody>
+                            </table>
+                            <button type="button" class="btn-add-row" onclick="openTransportItemModal('busFare', -1)">+ Thêm mệnh giá vé</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tpanel-metro" class="transport-subpanel">
+                    <div class="transport-card">
+                        <table class="modal-table" style="margin-top:0;">
+                            <thead>
+                                <tr>
+                                    <th style="width:6%;">STT</th>
+                                    <th style="width:26%;">Tuyến METRO</th>
+                                    <th style="width:30%;">Đơn vị vận hành</th>
+                                    <th style="width:14%;">Số ga</th>
+                                    <th style="width:16%;">Chi tiết</th>
+                                    <th style="width:8%;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-t-metro"></tbody>
+                        </table>
+                        <button type="button" class="btn-add-row" onclick="openTransportItemModal('metro', -1)">+ Thêm tuyến METRO</button>
+                    </div>
+                </div>
+
+                <div id="tpanel-train" class="transport-subpanel">
+                    <div class="transport-card">
+                        <div class="sub-tab-bar">
+                            <button type="button" class="sub-tab-btn active" onclick="switchSubTab('train', 'list', this)">1. Danh sách Đoàn tàu</button>
+                            <button type="button" class="sub-tab-btn" onclick="switchSubTab('train', 'station', this)">2. Danh sách Ga tàu</button>
+                        </div>
+                        <div id="subpanel-train-list" class="sub-tab-panel active">
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:8%;">STT</th>
+                                        <th style="width:35%;">Mã tàu</th>
+                                        <th style="width:45%;">Đơn vị vận hành</th>
+                                        <th style="width:12%;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-train"></tbody>
+                            </table>
+                            <button type="button" class="btn-add-row" onclick="openTransportItemModal('train', -1)">+ Thêm đoàn tàu</button>
+                        </div>
+                        <div id="subpanel-train-station" class="sub-tab-panel">
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:8%;">STT</th>
+                                        <th style="width:30%;">Tỉnh</th>
+                                        <th style="width:36%;">Tên Ga</th>
+                                        <th style="width:14%;">Mã ga</th>
+                                        <th style="width:12%;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-train-station"></tbody>
+                            </table>
+                            <button type="button" class="btn-add-row" onclick="openTransportItemModal('trainStation', -1)">+ Thêm ga tàu</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tpanel-airline" class="transport-subpanel">
+                    <div class="transport-card">
+                        <div class="sub-tab-bar">
+                            <button type="button" class="sub-tab-btn active" onclick="switchSubTab('airline', 'list', this)">1. Danh sách Hãng bay</button>
+                            <button type="button" class="sub-tab-btn" onclick="switchSubTab('airline', 'airport', this)">2. Danh sách Sân bay</button>
+                        </div>
+                        <div id="subpanel-airline-list" class="sub-tab-panel active">
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:10%;">STT</th>
+                                        <th style="width:78%;">Đơn vị vận hành (Hãng bay)</th>
+                                        <th style="width:12%;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-airline"></tbody>
+                            </table>
+                            <button type="button" class="btn-add-row" onclick="openTransportItemModal('airline', -1)">+ Thêm hãng bay</button>
+                        </div>
+                        <div id="subpanel-airline-airport" class="sub-tab-panel">
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:8%;">STT</th>
+                                        <th style="width:28%;">Quốc gia</th>
+                                        <th style="width:40%;">Tên Sân bay</th>
+                                        <th style="width:12%;">Mã sân bay</th>
+                                        <th style="width:12%;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-airport"></tbody>
+                            </table>
+                            <button type="button" class="btn-add-row" onclick="openTransportItemModal('airport', -1)">+ Thêm sân bay</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tpanel-operator" class="transport-subpanel">
+                    <div class="transport-card">
+                        <div class="sub-tab-bar">
+                            <button type="button" class="sub-tab-btn active" onclick="switchSubTab('op', 'company', this)">1. Công ty Vận hành</button>
+                            <button type="button" class="sub-tab-btn" onclick="switchSubTab('op', 'mgmt', this)">2. Trung tâm quản lý</button>
+                        </div>
+                        <div id="subpanel-op-company" class="sub-tab-panel active">
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:10%;">STT</th>
+                                        <th style="width:55%;">Tên Đơn vị vận hành</th>
+                                        <th style="width:35%;">Đang sử dụng tại</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-operator"></tbody>
+                            </table>
+                        </div>
+                        <div id="subpanel-op-mgmt" class="sub-tab-panel">
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:8%;">STT</th>
+                                        <th style="width:32%;">Tỉnh / Thành phố</th>
+                                        <th style="width:48%;">Trung tâm quản lý</th>
+                                        <th style="width:12%;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-mgmt"></tbody>
+                            </table>
+                            <button type="button" class="btn-add-row" onclick="openTransportItemModal('mgmtCenter', -1)">+ Thêm trung tâm quản lý</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tpanel-promo" class="transport-subpanel">
+                    <div class="transport-card">
+                        <table class="modal-table" style="margin-top:0;">
+                            <thead>
+                                <tr>
+                                    <th style="width:6%;">STT</th>
+                                    <th style="width:20%;">Nguồn ưu đãi</th>
+                                    <th style="width:16%;">Thời hạn</th>
+                                    <th style="width:16%;">Loại ưu đãi</th>
+                                    <th style="width:28%;">Chi tiết mức giảm</th>
+                                    <th style="width:14%;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-t-promo"></tbody>
+                        </table>
+                        <button type="button" class="btn-add-row" onclick="openTransportItemModal('promo', -1)">+ Thêm ưu đãi</button>
+                    </div>
+                </div>
             </div>
         </div>
 
+        <!-- MODAL THÊM / SỬA / XÓA MỤC DI CHUYỂN & ƯU ĐÃI -->
+        <div id="modal-transport-item" class="modal-wide" style="z-index: 1055;">
+            <div class="modal-wide-content" style="max-width: 520px;">
+                <span class="modal-close" onclick="closeTransportItemModal()">&times;</span>
+                <h3 id="ti-modal-title" style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Thông tin Di chuyển</h3>
+                <div id="ti-fields-box"></div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="button" class="btn-save-wide" style="margin-top:0; background:#27ae60; flex:2;" onclick="saveTransportItemModal()">💾 Lưu</button>
+                    <button type="button" id="ti-btn-delete" class="btn-save-wide" style="margin-top:0; background:#e74c3c; flex:1; display:none;" onclick="deleteTransportItemModal()">🗑️ Xóa</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL CHỌN MỆNH GIÁ VÉ CHO TUYẾN BUS -->
+        <div id="modal-bus-fare-select" class="modal-wide" style="z-index: 1056;">
+            <div class="modal-wide-content" style="max-width: 460px;">
+                <span class="modal-close" onclick="closeBusFareSelector()">&times;</span>
+                <h3 id="bus-fare-select-title" style="text-align:center; margin-top:0; color:#2c3e50;">Chọn Mệnh Giá Vé Áp Dụng</h3>
+                <div id="bus-fare-select-list" style="max-height: 300px; overflow-y: auto; margin-bottom: 12px;"></div>
+                <button type="button" class="btn-save-wide" style="background:#27ae60;" onclick="saveBusFareSelection()">Xác nhận</button>
+            </div>
+        </div>
+
+        <!-- MODAL CHI TIẾT GA & BẢNG GIÁ METRO -->
+        <div id="modal-metro-detail" class="modal-wide" style="z-index: 1057;">
+            <div class="modal-wide-content" style="width: 920px;">
+                <span class="modal-close" onclick="closeMetroDetail()">&times;</span>
+                <h3 id="metro-detail-title" style="text-align:center; margin-top:0; color:#2c3e50;">Cấu hình Ga & Giá Vé METRO</h3>
+                <div class="sub-tab-bar">
+                    <button type="button" id="metro-subtab-btn-stations" class="sub-tab-btn active" onclick="switchMetroSubTab('stations', this)">1. Danh sách Ga</button>
+                    <button type="button" id="metro-subtab-btn-fares" class="sub-tab-btn" onclick="switchMetroSubTab('fares', this)">2. Bảng Giá Vé Chặng</button>
+                </div>
+                <div id="metro-subpanel-stations" class="sub-tab-panel active">
+                    <div style="display:flex; gap:8px; margin-bottom:10px;">
+                        <input type="text" id="metro-new-station-inp" placeholder="Nhập tên ga mới..." onkeydown="if(event.key==='Enter') addMetroStation()" style="flex:1; padding:8px; border:1px solid #aaa; border-radius:6px; font-family:inherit; font-size:15px;">
+                        <button type="button" class="btn-add-row" style="margin:0;" onclick="addMetroStation()">+ Thêm ga</button>
+                    </div>
+                    <div id="metro-stations-chips"></div>
+                </div>
+                <div id="metro-subpanel-fares" class="sub-tab-panel">
+                    <div style="font-weight:bold; font-size:14px; margin-bottom:6px;">Bảng giá vé từng chặng (Đơn vị: 1.000 VNĐ — tự đối xứng 2 chiều):</div>
+                    <div class="metro-matrix-wrap" id="metro-matrix-container"></div>
+                </div>
+                <button type="button" class="btn-save-wide" onclick="saveMetroDetail()">Xác nhận & Lưu Tuyến METRO</button>
+            </div>
+        </div>
+
+        <!-- MODAL SỬA / XÓA GA METRO -->
+        <div id="modal-metro-st-action" class="modal-wide" style="z-index: 1060;">
+            <div class="modal-wide-content" style="max-width: 400px;">
+                <span class="modal-close" onclick="closeMetroStAction()">&times;</span>
+                <h3 id="mst-title" style="text-align:center; margin-top:0; color:#2c3e50;">Thông tin Ga</h3>
+                <div class="tp-form-group"><label>Tên ga:</label><input type="text" id="mst-name-inp"></div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="button" class="btn-save-wide" style="margin-top:0; background:#2563eb; flex:2;" onclick="saveMetroStRename()">💾 Lưu tên mới</button>
+                    <button type="button" class="btn-save-wide" style="margin-top:0; background:#ef4444; flex:1;" onclick="deleteMetroStFromModal()">🗑️ Xóa ga</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NÚT BÁNH RĂNG CẤU HÌNH & NÚT CỘNG -->
+        <button id="fab-settings" onclick="openSettingsMenu()" title="Mẫu gốc & Quản lý Di chuyển / Ưu đãi" style="position: fixed; bottom: 102px; right: 30px; width: 54px; height: 54px; border-radius: 50%; background: #2c3e50; color: white; font-size: 26px; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; display: flex; z-index: 100; align-items: center; justify-content: center;">⚙️</button>
         <button id="fab-add" onclick="openAddModal()" style="position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #e74c3c; color: white; font-size: 35px; font-weight: bold; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; display: none; z-index: 100; align-items: center; justify-content: center; line-height: 1;">+</button>
-</div> <script>
+</div> 
+    <script>
         // CẤU HÌNH API
         const READ_API_BASE = "https://chitieu-b3a31-default-rtdb.asia-southeast1.firebasedatabase.app/kehoachData/";
         const WRITE_API_BASE = "https://dulieuchitieu-2ca4d-default-rtdb.firebaseio.com/trackingData/";
@@ -1179,7 +1501,24 @@
             renderData();
         }
 
-        // --- ĐỒNG BỘ MẪU, PHƯƠNG TIỆN & ƯU ĐÃI VỀ KẾ HOẠCH CHI TIÊU ---
+        // --- ĐỒNG BỘ MẪU GỐC & QUẢN LÝ DI CHUYỂN / ƯU ĐÃI (GIỐNG KẾ HOẠCH CHI TIÊU) ---
+        function openSettingsMenu() { document.getElementById('modal-settings-menu').style.display = 'block'; }
+        function closeSettingsMenu() { document.getElementById('modal-settings-menu').style.display = 'none'; }
+
+        function dinhDangDauPhay(input) { formatCurrencyInput(input); }
+        function formatFloatInput(input) {
+            let val = input.value.replace(/[^0-9.]/g, '');
+            if (val.startsWith('.')) val = '0' + val;
+            let parts = val.split('.');
+            if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+            if (parts.length === 2 && parts[1].length > 2) val = parts[0] + '.' + parts[1].substring(0, 2);
+            input.value = val;
+        }
+        function validatePercent(input) {
+            formatFloatInput(input);
+            if (input.value !== '' && parseFloat(input.value) > 100) input.value = '100';
+        }
+
         async function syncKeHoachMaster(payload) {
             if (!currentUserPhone) return;
             setStatus("Đang đồng bộ Kế hoạch...", "orange");
@@ -1197,182 +1536,547 @@
             }
         }
 
-        // 1. Quản lý Chi tiêu mẫu
-        function openSampleManagerModal() {
-            let tbody = document.getElementById('tbody-sample-mgr');
+        // === 1. QUẢN LÝ CHI TIÊU MẪU (CÓ NÚT CẤU HÌNH DANH MỤC ℹ️) ===
+        let currentSampleConfigRow = null;
+
+        function openSampleModal() {
+            let tbody = document.getElementById('modal-sample-tbody');
             tbody.innerHTML = '';
             let list = getSampleList();
-            if (list.length === 0) addSampleMgrRow();
-            else list.forEach(it => addSampleMgrRow(it));
-            document.getElementById('modal-sample-mgr').style.display = 'block';
+            if (list.length === 0) addSampleRow();
+            else list.forEach(item => addSampleRow(item));
+            document.getElementById('modal-sample').style.display = 'block';
         }
-        function closeSampleManagerModal() { document.getElementById('modal-sample-mgr').style.display = 'none'; }
+        function closeSampleModal() { document.getElementById('modal-sample').style.display = 'none'; }
 
-        function addSampleMgrRow(it = { nd: '', dt: '', gia: '', allowedCats: catsArr.slice() }) {
-            let tbody = document.getElementById('tbody-sample-mgr');
+        function addSampleRow(item = { nd: '', dt: '', gia: '', allowedCats: catsArr.slice() }) {
+            let tbody = document.getElementById('modal-sample-tbody');
             let tr = document.createElement('tr');
-            tr.dataset.allowed = (it.allowedCats || catsArr).join(',');
+            tr.dataset.allowed = item.allowedCats ? item.allowedCats.join(',') : catsArr.join(',');
             tr.innerHTML = `
-                <td class="sm-stt"></td>
-                <td><input type="text" class="sm-nd" value="${it.nd || ''}" placeholder="Nội dung"></td>
-                <td><input type="text" class="sm-dt" value="${it.dt || ''}" placeholder="Đối tượng"></td>
-                <td><input type="text" class="sm-gia" value="${it.gia || ''}" placeholder="Giá tiền" oninput="formatCurrencyInput(this)"></td>
-                <td><button type="button" class="btn-remove-row" onclick="this.closest('tr').remove(); updateSampleMgrSTT();">X</button></td>
+                <td class="stt-cell-sample"></td>
+                <td><input type="text" class="inp-samp-nd" value="${item.nd || ''}"></td>
+                <td><input type="text" class="inp-samp-dt" value="${item.dt || ''}"></td>
+                <td><input type="text" class="inp-samp-gia" value="${item.gia || ''}"></td>
+                <td><button type="button" class="btn-sample" style="padding:4px 10px; background:#f39c12;" onclick="openSampleConfig(this)">ℹ️</button></td>
+                <td><button type="button" class="btn-remove-row" onclick="this.closest('tr').remove(); updateSampleSTT();">Xóa</button></td>
             `;
             tbody.appendChild(tr);
-            updateSampleMgrSTT();
+            tr.querySelector('.inp-samp-gia').addEventListener('input', function() { dinhDangDauPhay(this); });
+            updateSampleSTT();
         }
-        function updateSampleMgrSTT() {
-            document.querySelectorAll('#tbody-sample-mgr tr').forEach((r, i) => r.querySelector('.sm-stt').innerText = i + 1);
+        function updateSampleSTT() {
+            document.querySelectorAll('#modal-sample-tbody tr').forEach((r, i) => r.querySelector('.stt-cell-sample').innerText = i + 1);
         }
 
-        async function saveSampleManagerModal() {
-            let newSamples = Array.from(document.querySelectorAll('#tbody-sample-mgr tr')).map(row => ({
-                nd: row.querySelector('.sm-nd').value.trim(),
-                dt: row.querySelector('.sm-dt').value.trim(),
-                gia: row.querySelector('.sm-gia').value.trim(),
+        function openSampleConfig(btn) {
+            currentSampleConfigRow = btn.closest('tr');
+            let allowedArr = currentSampleConfigRow.dataset.allowed ? currentSampleConfigRow.dataset.allowed.split(',') : catsArr.slice();
+            let container = document.getElementById('config-toggles-container');
+            container.innerHTML = catsArr.map((cat, idx) => `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px dashed #eee; padding-bottom:6px;">
+                    <span style="font-weight:bold;">${catsName[idx]}</span>
+                    <label class="switch">
+                        <input type="checkbox" value="${cat}" class="cat-toggle" ${allowedArr.includes(cat) ? 'checked' : ''}>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            `).join('');
+            document.getElementById('modal-sample-config').style.display = 'block';
+        }
+        function closeSampleConfig() { document.getElementById('modal-sample-config').style.display = 'none'; currentSampleConfigRow = null; }
+        function saveSampleConfig() {
+            if (currentSampleConfigRow) {
+                currentSampleConfigRow.dataset.allowed = Array.from(document.querySelectorAll('#config-toggles-container .cat-toggle:checked')).map(cb => cb.value).join(',');
+            }
+            closeSampleConfig();
+        }
+
+        async function saveAndCloseSampleModal() {
+            let newSamples = Array.from(document.querySelectorAll('#modal-sample-tbody tr')).map(row => ({
+                nd: row.querySelector('.inp-samp-nd').value.trim(),
+                dt: row.querySelector('.inp-samp-dt').value.trim(),
+                gia: row.querySelector('.inp-samp-gia').value.trim(),
                 allowedCats: row.dataset.allowed ? row.dataset.allowed.split(',') : catsArr.slice()
-            })).filter(x => x.nd || x.dt || x.gia);
+            })).filter(i => i.nd || i.dt || i.gia);
 
             if (!userDataCache) userDataCache = {};
             userDataCache.sampleExpenses = newSamples;
             await syncKeHoachMaster({ sampleExpenses: newSamples });
-            closeSampleManagerModal();
-            alert("✅ Đã lưu & đồng bộ Chi tiêu mẫu sang Kế Hoạch Chi Tiêu!");
+            closeSampleModal();
         }
 
-        // 2. Thêm nhanh Bus, METRO, Train, Airline, Ưu đãi
-        let curQuickTab = 'bus';
+        // === 2. QUẢN LÝ DI CHUYỂN & ƯU ĐÃI (GIỐNG KẾ HOẠCH CHI TIÊU) ===
+        let curTransportEdit = { kind: '', idx: -1 };
+        let currentBusFareEditIdx = -1;
+        let currentMetroEditIdx = -1;
+        let curEditStationIdx = -1;
+        let dragStationIdx = -1;
 
-        function openQuickTransportModal() {
-            curQuickTab = 'bus';
-            let firstBtn = document.querySelector('#modal-quick-transport .qt-tab-btn');
-            switchQuickTransportTab('bus', firstBtn);
-            document.getElementById('modal-quick-transport').style.display = 'block';
+        function ensureTD() {
+            if (!userDataCache) userDataCache = {};
+            if (!userDataCache.transportData) userDataCache.transportData = {};
+            userDataCache.transportData = Object.assign({
+                buses: [], busFares: [], metros: [], trains: [], trainStations: [],
+                airlines: [], airports: [], promos: [], mgmtCenters: []
+            }, userDataCache.transportData);
+            return userDataCache.transportData;
         }
-        function closeQuickTransportModal() { document.getElementById('modal-quick-transport').style.display = 'none'; }
 
-        function switchQuickTransportTab(tab, btn) {
-            curQuickTab = tab;
-            document.querySelectorAll('#modal-quick-transport .qt-tab-btn').forEach(b => b.style.background = '#95a5a6');
-            if (btn) btn.style.background = '#2c3e50';
+        function openTransportManagerModal() {
+            renderTransportManager();
+            document.getElementById('modal-transport-mgr').style.display = 'block';
+        }
+        function closeTransportManagerModal() { document.getElementById('modal-transport-mgr').style.display = 'none'; }
 
-            const td = getTransportData();
-            const fBox = document.getElementById('qt-form-box');
-            const lBox = document.getElementById('qt-list-box');
-            const fg = (lbl, id, ph = '', extra = '') =>
-                `<div class="tp-form-group"><label>${lbl}:</label><input type="text" id="${id}" placeholder="${ph}" ${extra}></div>`;
+        function switchTransportTab(tabName, btn) {
+            document.querySelectorAll('#modal-transport-mgr .transport-tab-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            document.querySelectorAll('#modal-transport-mgr .transport-subpanel').forEach(p => p.classList.remove('active'));
+            const panel = document.getElementById('tpanel-' + tabName);
+            if (panel) panel.classList.add('active');
+            if (tabName === 'operator') renderOperatorsList();
+        }
 
-            if (tab === 'bus') {
-                fBox.innerHTML =
-                    fg('Tuyến Bus', 'qt-f1', 'VD: Tuyến 08') +
-                    fg('Đơn vị vận hành', 'qt-f2', 'VD: Samco') +
-                    fg('Bến đầu', 'qt-f3', 'VD: Bến xe Quận 8') +
-                    fg('Bến cuối', 'qt-f4', 'VD: ĐH Quốc Gia') +
-                    fg('Giá vé nhanh (VNĐ)', 'qt-f5', 'VD: 7,000 (có thể trống)', 'oninput="formatCurrencyInput(this)"');
-                lBox.innerHTML = `<b>Danh sách Bus hiện có (${td.buses.length}):</b><br>` +
-                    td.buses.map(b => `• <b>${b.route}</b> (${b.start} - ${b.end}) | ${b.operator}`).join('<br>');
-            } else if (tab === 'metro') {
-                fBox.innerHTML =
-                    fg('Tuyến METRO', 'qt-f1', 'VD: Tuyến số 1') +
-                    fg('Đơn vị vận hành', 'qt-f2', 'VD: HURC1') +
-                    fg('Các ga (cách nhau dấu phẩy)', 'qt-f3', 'VD: Bến Thành, Nhà hát TP, Ba Son');
-                lBox.innerHTML = `<b>Danh sách METRO hiện có (${td.metros.length}):</b><br>` +
-                    td.metros.map(m => `• <b>${m.route}</b> (${(m.stations || []).length} ga) | ${m.operator}`).join('<br>');
-            } else if (tab === 'train') {
-                fBox.innerHTML =
-                    fg('Mã tàu', 'qt-f1', 'VD: SE2 (trống nếu chỉ thêm ga)') +
-                    fg('Đơn vị vận hành', 'qt-f2', 'VD: Đường sắt VN') +
-                    fg('Thêm Ga tàu (Tên ga)', 'qt-f3', 'VD: Ga Sài Gòn (có thể trống)') +
-                    fg('Tỉnh / Mã ga', 'qt-f4', 'VD: TP.HCM');
-                lBox.innerHTML = `<b>Đoàn tàu (${td.trains.length}):</b> ` + td.trains.map(t => t.code).join(', ') +
-                    `<br><b>Ga tàu (${td.trainStations.length}):</b> ` + td.trainStations.map(s => s.name).join(', ');
-            } else if (tab === 'airline') {
-                fBox.innerHTML =
-                    fg('Hãng bay (ĐVVH)', 'qt-f1', 'VD: Vietnam Airlines (có thể trống)') +
-                    fg('Tên Sân bay', 'qt-f2', 'VD: Tân Sơn Nhất (có thể trống)') +
-                    fg('Mã sân bay', 'qt-f3', 'VD: SGN') +
-                    fg('Quốc gia', 'qt-f4', 'VD: Việt Nam');
-                lBox.innerHTML = `<b>Hãng bay (${td.airlines.length}):</b> ` + td.airlines.map(a => a.operator).join(', ') +
-                    `<br><b>Sân bay (${td.airports.length}):</b> ` + td.airports.map(a => `${a.name} (${a.code})`).join(', ');
-            } else if (tab === 'promo') {
-                fBox.innerHTML =
-                    fg('Nguồn ưu đãi', 'qt-f1', 'VD: MoMo, ZaloPay') +
-                    `<div class="tp-form-group"><label>Ngày kết thúc:</label><input type="date" id="qt-f2"></div>` +
-                    `<div class="tp-form-group"><label>Áp dụng cho:</label>
-                        <select id="qt-f-target">
-                            <option value="Bus">Bus</option>
-                            <option value="METRO">METRO</option>
-                            <option value="Train">Train</option>
-                            <option value="Airline">Airline</option>
-                            <option value="ALL">Tất cả</option>
+        function switchSubTab(group, subName, btn) {
+            const parent = btn.closest('.transport-card');
+            parent.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            parent.querySelectorAll('.sub-tab-panel').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById(`subpanel-${group}-${subName}`);
+            if (target) target.classList.add('active');
+        }
+
+        function getAllOperatorsMap() {
+            const td = ensureTD();
+            const map = {};
+            const addOp = (name, src) => {
+                const c = (name || '').trim();
+                if (!c) return;
+                if (!map[c]) map[c] = new Set();
+                map[c].add(src);
+            };
+            td.buses.forEach(b => addOp(b.operator, 'Bus'));
+            td.metros.forEach(m => addOp(m.operator, 'METRO'));
+            td.trains.forEach(t => addOp(t.operator, 'Train'));
+            td.airlines.forEach(a => addOp(a.operator, 'Airline'));
+            return map;
+        }
+
+        function renderOperatorsList() {
+            const tbody = document.getElementById('tbody-t-operator');
+            const dl = document.getElementById('transport-operators-datalist');
+            const map = getAllOperatorsMap();
+            const names = Object.keys(map).sort();
+            if (dl) dl.innerHTML = names.map(op => `<option value="${op}"></option>`).join('');
+            if (!tbody) return;
+            tbody.innerHTML = names.length === 0
+                ? `<tr><td colspan="3" style="color:#666; font-style:italic;">Chưa có Đơn vị vận hành nào.</td></tr>`
+                : names.map((name, i) => `<tr><td>${i + 1}</td><td style="text-align:left; font-weight:bold;">${name}</td><td>${Array.from(map[name]).join(', ')}</td></tr>`).join('');
+        }
+
+        function renderTransportManager() {
+            const td = ensureTD();
+            const getMgmtLabel = id => {
+                const mc = (td.mgmtCenters || []).find(x => x.id === id);
+                return mc ? `${mc.center} (${mc.province})` : '';
+            };
+
+            document.getElementById('tbody-t-bus').innerHTML = td.buses.map((b, i) => {
+                const validCnt = (b.fareIds || []).filter(id => td.busFares.some(f => f.id === id)).length;
+                const fTxt = validCnt > 0 ? `🎫 Giá vé (${validCnt})` : `🎫 Chọn giá vé`;
+                const m1 = getMgmtLabel(b.mgmt1);
+                const m2 = b.isInterProv ? getMgmtLabel(b.mgmt2) : '';
+                const mgmtHtml = b.isInterProv ? `<span style="color:#0284c7; font-weight:bold;">[Liên tỉnh]</span><br>${m1 || '--'} ↔ ${m2 || '--'}` : (m1 || '--');
+                return `<tr>
+                    <td>${i + 1}</td><td><b>${b.route || ''}</b></td><td>${b.operator || ''}</td>
+                    <td style="font-size:13px;">${mgmtHtml}</td><td>${b.start || ''}</td><td>${b.end || ''}</td>
+                    <td><button type="button" class="btn-select" style="font-size:12px;" onclick="openBusFareSelector(${i})">${fTxt}</button></td>
+                    <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('bus', ${i})">⚙️</button></td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('tbody-t-bus-fare').innerHTML = td.busFares.map((bf, i) => `<tr>
+                <td>${i + 1}</td><td><b>${bf.type || ''}</b></td><td style="color:#d32f2f; font-weight:bold;">${bf.price || '0'} đ</td>
+                <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('busFare', ${i})">⚙️</button></td>
+            </tr>`).join('');
+
+            document.getElementById('tbody-t-metro').innerHTML = td.metros.map((m, i) => `<tr>
+                <td>${i + 1}</td><td><b>${m.route || ''}</b></td><td>${m.operator || ''}</td><td><b>${(m.stations || []).length} ga</b></td>
+                <td><button type="button" class="btn-select" style="padding:4px 8px;" onclick="openMetroDetail(${i})">Ga & Giá vé</button></td>
+                <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('metro', ${i})">⚙️</button></td>
+            </tr>`).join('');
+
+            document.getElementById('tbody-t-train').innerHTML = td.trains.map((t, i) => `<tr>
+                <td>${i + 1}</td><td><b>${t.code || ''}</b></td><td>${t.operator || ''}</td>
+                <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('train', ${i})">⚙️</button></td>
+            </tr>`).join('');
+
+            document.getElementById('tbody-t-train-station').innerHTML = td.trainStations.map((s, i) => `<tr>
+                <td>${i + 1}</td><td>${s.province || ''}</td><td><b>${s.name || ''}</b></td><td>${s.code || ''}</td>
+                <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('trainStation', ${i})">⚙️</button></td>
+            </tr>`).join('');
+
+            document.getElementById('tbody-t-airline').innerHTML = td.airlines.map((a, i) => `<tr>
+                <td>${i + 1}</td><td><b>${a.operator || ''}</b></td>
+                <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('airline', ${i})">⚙️</button></td>
+            </tr>`).join('');
+
+            document.getElementById('tbody-t-airport').innerHTML = td.airports.map((ap, i) => `<tr>
+                <td>${i + 1}</td><td>${ap.country || ''}</td><td><b>${ap.name || ''}</b></td><td>${ap.code || ''}</td>
+                <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('airport', ${i})">⚙️</button></td>
+            </tr>`).join('');
+
+            document.getElementById('tbody-t-mgmt').innerHTML = td.mgmtCenters.map((mc, i) => `<tr>
+                <td>${i + 1}</td><td>${mc.province || ''}</td><td><b>${mc.center || ''}</b></td>
+                <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('mgmtCenter', ${i})">⚙️</button></td>
+            </tr>`).join('');
+
+            document.getElementById('tbody-t-promo').innerHTML = td.promos.map((pr, i) => {
+                const isPct = pr.type === 'percent';
+                const targets = (pr.targets || []).join(', ') || 'Tất cả';
+                const detail = (isPct ? `Giảm ${pr.value || 0}% (Tối đa ${pr.maxDiscount || 0}đ)` : `Giảm ${pr.value || 0}đ`)
+                    + ` | Tối thiểu: ${pr.minSpend || 0}đ<br><small style="color:#475569;">Áp dụng: ${targets}${pr.autoApply ? ' | ⚡ Tự động' : ''}</small>`;
+                const stStr = pr.startDate ? pr.startDate.split('-').reverse().join('/') : '...';
+                const expStr = pr.expiry ? pr.expiry.split('-').reverse().join('/') : '...';
+                return `<tr>
+                    <td>${i + 1}</td><td><b>${pr.source || ''}</b></td><td>${stStr} → ${expStr}</td>
+                    <td>${isPct ? 'Giảm %' : 'Giảm trực tiếp'}</td><td style="text-align:left;">${detail}</td>
+                    <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('promo', ${i})">⚙️</button></td>
+                </tr>`;
+            }).join('');
+
+            renderOperatorsList();
+        }
+
+        function buildMgmtOptions(selId = '', placeholder = '-- Chọn Trung tâm quản lý --') {
+            return `<option value="">${placeholder}</option>` + ensureTD().mgmtCenters.map(mc =>
+                `<option value="${mc.id}" ${mc.id === selId ? 'selected' : ''}>${mc.center} (${mc.province})</option>`
+            ).join('');
+        }
+
+        function openTransportItemModal(kind, idx = -1) {
+            const td = ensureTD();
+            curTransportEdit = { kind, idx };
+            const isEdit = idx >= 0;
+            const box = document.getElementById('ti-fields-box');
+            document.getElementById('ti-btn-delete').style.display = isEdit ? 'block' : 'none';
+
+            const titles = { bus: 'Tuyến Bus', busFare: 'Mệnh giá vé Bus', metro: 'Tuyến METRO', train: 'Đoàn tàu', trainStation: 'Ga tàu', airline: 'Hãng bay', airport: 'Sân bay', mgmtCenter: 'Trung tâm quản lý', promo: 'Chương trình ưu đãi' };
+            document.getElementById('ti-modal-title').innerText = (isEdit ? 'Chỉnh sửa ' : 'Thêm ') + (titles[kind] || '');
+
+            const mapArr = { bus: td.buses, busFare: td.busFares, metro: td.metros, train: td.trains, trainStation: td.trainStations, airline: td.airlines, airport: td.airports, mgmtCenter: td.mgmtCenters, promo: td.promos };
+            const item = isEdit ? (mapArr[kind][idx] || {}) : {};
+            const fg = (lbl, id, val, extra = '') => `<div class="tp-form-group"><label>${lbl}:</label><input type="text" id="${id}" value="${val || ''}" ${extra}></div>`;
+            const opList = `list="transport-operators-datalist" placeholder="Nhập hoặc chọn ĐVVH"`;
+
+            if (kind === 'bus') {
+                const isInter = !!item.isInterProv;
+                box.innerHTML =
+                    fg('Tuyến', 'ti-f1', item.route, 'placeholder="VD: Tuyến 08"') +
+                    fg('Đơn vị vận hành', 'ti-f2', item.operator, opList) +
+                    `<div style="margin-bottom:10px; text-align:left;"><label style="font-weight:bold; cursor:pointer;"><input type="checkbox" id="ti-bus-inter" ${isInter ? 'checked' : ''} onchange="toggleBusInterFields()"> Tuyến liên tỉnh</label></div>` +
+                    `<div class="tp-form-group"><label id="ti-lbl-mgmt1">${isInter ? 'Trung tâm quản lý 1:' : 'Trung tâm quản lý:'}</label><select id="ti-bus-mgmt1">${buildMgmtOptions(item.mgmt1)}</select></div>` +
+                    `<div id="ti-bus-mgmt2-wrap" class="tp-form-group" style="display:${isInter ? 'flex' : 'none'};"><label>Trung tâm quản lý 2:</label><select id="ti-bus-mgmt2">${buildMgmtOptions(item.mgmt2)}</select></div>` +
+                    fg('Bến đầu', 'ti-f3', item.start) + fg('Bến cuối', 'ti-f4', item.end);
+            } else if (kind === 'busFare') {
+                box.innerHTML = fg('Loại vé', 'ti-f1', item.type, 'placeholder="VD: Vé thường"') + fg('Giá tiền (VNĐ)', 'ti-f2', item.price, 'oninput="dinhDangDauPhay(this)"');
+            } else if (kind === 'metro') {
+                box.innerHTML = fg('Tuyến METRO', 'ti-f1', item.route) + fg('Đơn vị vận hành', 'ti-f2', item.operator, opList);
+            } else if (kind === 'train') {
+                box.innerHTML = fg('Mã tàu', 'ti-f1', item.code) + fg('Đơn vị vận hành', 'ti-f2', item.operator, opList);
+            } else if (kind === 'trainStation') {
+                box.innerHTML = fg('Tỉnh / TP', 'ti-f1', item.province) + fg('Tên Ga', 'ti-f2', item.name) + fg('Mã ga', 'ti-f3', item.code);
+            } else if (kind === 'airline') {
+                box.innerHTML = fg('Đơn vị vận hành (Hãng bay)', 'ti-f1', item.operator, opList);
+            } else if (kind === 'airport') {
+                box.innerHTML = fg('Quốc gia', 'ti-f1', item.country) + fg('Tên Sân bay', 'ti-f2', item.name) + fg('Mã sân bay', 'ti-f3', item.code);
+            } else if (kind === 'mgmtCenter') {
+                box.innerHTML = fg('Tỉnh / Thành phố', 'ti-f1', item.province) + fg('Trung tâm quản lý', 'ti-f2', item.center);
+            } else if (kind === 'promo') {
+                const pType = item.type || 'direct';
+                const limType = item.limitType || 'once';
+                const selTargets = Array.isArray(item.targets) ? item.targets : [];
+                const hasBus = selTargets.includes('Bus');
+                const bInter = !!item.busInterProv;
+                const bMode = item.busInterMode || 'all';
+                const targetCbs = ['Bus', 'METRO', 'Train', 'Airline'].map(tg =>
+                    `<label style="display:inline-flex; align-items:center; gap:4px; margin:3px 10px 3px 0; cursor:pointer;"><input type="checkbox" class="ti-promo-target" value="${tg}" ${selTargets.includes(tg) ? 'checked' : ''} ${tg === 'Bus' ? 'onchange="togglePromoBusConfig()"' : ''}> <b>${tg}</b></label>`
+                ).join('');
+
+                box.innerHTML =
+                    fg('Nguồn ưu đãi', 'ti-f1', item.source) +
+                    `<div class="tp-form-group"><label>Ngày bắt đầu:</label><input type="date" id="ti-f-start" value="${item.startDate || ''}"></div>` +
+                    `<div class="tp-form-group"><label>Ngày kết thúc:</label><input type="date" id="ti-f2" value="${item.expiry || ''}"></div>` +
+                    `<div style="margin-bottom:10px; padding:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; text-align:left;"><div style="font-weight:bold; font-size:13px; margin-bottom:4px;">Đối tượng áp dụng:</div>${targetCbs}</div>` +
+                    `<div id="ti-promo-bus-box" style="display:${hasBus ? 'block' : 'none'}; margin-bottom:10px; padding:10px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px; text-align:left;">
+                        <div class="tp-form-group"><label>Khu vực áp dụng:</label><select id="ti-promo-bus-mgmt" onchange="renderPromoBusRoutesList()">${buildMgmtOptions(item.busMgmtId, '-- Tất cả khu vực --')}</select></div>
+                        <label style="font-weight:bold; cursor:pointer;"><input type="checkbox" id="ti-promo-bus-inter" ${bInter ? 'checked' : ''} onchange="togglePromoBusInterOpts()"> Áp dụng cho tuyến liên tỉnh</label>
+                        <div id="ti-promo-bus-inter-opts" style="display:${bInter ? 'block' : 'none'}; margin-top:8px;">
+                            <div class="tp-form-group"><label>Phạm vi liên tỉnh:</label>
+                                <select id="ti-promo-bus-inter-mode" onchange="togglePromoBusInterMode()">
+                                    <option value="all" ${bMode === 'all' ? 'selected' : ''}>Tất cả tuyến liên tỉnh có 1 đầu thuộc khu vực</option>
+                                    <option value="partner" ${bMode === 'partner' ? 'selected' : ''}>Chỉ kết nối với 1 khu vực cụ thể</option>
+                                    <option value="specific" ${bMode === 'specific' ? 'selected' : ''}>Chọn cụ thể từng tuyến liên tỉnh</option>
+                                </select>
+                            </div>
+                            <div id="ti-promo-bus-partner-wrap" class="tp-form-group" style="display:${bMode === 'partner' ? 'flex' : 'none'};"><label>Khu vực đối tác:</label><select id="ti-promo-bus-partner">${buildMgmtOptions(item.busPartnerMgmtId, '-- Chọn khu vực thứ 2 --')}</select></div>
+                            <div id="ti-promo-bus-routes-wrap" style="display:${bMode === 'specific' ? 'block' : 'none'}; max-height:100px; overflow-y:auto; background:#fff; padding:6px; border:1px solid #cbd5e1;"></div>
+                        </div>
+                    </div>` +
+                    `<div class="tp-form-group"><label>Giới hạn lượt:</label>
+                        <select id="ti-promo-limit" onchange="togglePromoLimitQty()">
+                            <option value="unlimited" ${limType === 'unlimited' ? 'selected' : ''}>Không giới hạn</option>
+                            <option value="once" ${limType === 'once' ? 'selected' : ''}>Chỉ duy nhất 1 ưu đãi</option>
+                            <option value="per_day" ${limType === 'per_day' ? 'selected' : ''}>Số lượng trên ngày</option>
+                            <option value="total_period" ${limType === 'total_period' ? 'selected' : ''}>Số lượng trong thời hạn</option>
                         </select>
                     </div>` +
-                    `<div class="tp-form-group"><label>Loại giảm:</label>
-                        <select id="qt-f-type">
-                            <option value="direct">Giảm trực tiếp (VNĐ)</option>
-                            <option value="percent">Giảm phần trăm (%)</option>
+                    `<div id="ti-promo-qty-wrap" class="tp-form-group" style="display:${(limType === 'once' || limType === 'unlimited') ? 'none' : 'flex'};"><label>Số lượng lượt:</label><input type="number" min="1" id="ti-promo-qty" value="${item.limitQty || 1}"></div>` +
+                    `<div style="margin-bottom:10px; text-align:left;"><label style="font-weight:bold; cursor:pointer;"><input type="checkbox" id="ti-promo-auto" ${item.autoApply ? 'checked' : ''}> ⚡ Tự động áp dụng</label></div>` +
+                    `<div class="tp-form-group"><label>Loại ưu đãi:</label>
+                        <select id="ti-promo-type" onchange="togglePromoTypeFields()">
+                            <option value="direct" ${pType === 'direct' ? 'selected' : ''}>Giảm trực tiếp</option>
+                            <option value="percent" ${pType === 'percent' ? 'selected' : ''}>Giảm phần trăm (%)</option>
                         </select>
-                    </div>` +
-                    fg('Mức giảm (VNĐ hoặc %)', 'qt-f3', 'VD: 5,000 hoặc 50', 'oninput="formatCurrencyInput(this)"') +
-                    `<label style="font-weight:bold; cursor:pointer; display:block; text-align:left; margin-top:6px;">
-                        <input type="checkbox" id="qt-f-auto" checked> ⚡ Tự động áp dụng
-                    </label>`;
-                lBox.innerHTML = `<b>Ưu đãi hiện có (${td.promos.length}):</b><br>` +
-                    td.promos.map(p => `• <b>${p.source}</b>: Giảm ${p.value}${p.type === 'percent' ? '%' : 'đ'} (HSD: ${p.expiry || '...'})`).join('<br>');
+                    </div><div id="ti-promo-extra"></div>`;
+                setTimeout(() => { togglePromoTypeFields(item); renderPromoBusRoutesList(item.busInterRoutes || []); }, 10);
             }
+            document.getElementById('modal-transport-item').style.display = 'block';
         }
 
-        async function saveQuickTransportItem() {
-            const td = getTransportData();
+        function toggleBusInterFields() {
+            const on = !!document.getElementById('ti-bus-inter')?.checked;
+            document.getElementById('ti-bus-mgmt2-wrap').style.display = on ? 'flex' : 'none';
+            document.getElementById('ti-lbl-mgmt1').innerText = on ? 'Trung tâm quản lý 1:' : 'Trung tâm quản lý:';
+        }
+        function togglePromoBusConfig() { document.getElementById('ti-promo-bus-box').style.display = document.querySelector('.ti-promo-target[value="Bus"]')?.checked ? 'block' : 'none'; }
+        function togglePromoBusInterOpts() { document.getElementById('ti-promo-bus-inter-opts').style.display = document.getElementById('ti-promo-bus-inter')?.checked ? 'block' : 'none'; }
+        function togglePromoBusInterMode() {
+            const m = document.getElementById('ti-promo-bus-inter-mode')?.value || 'all';
+            document.getElementById('ti-promo-bus-partner-wrap').style.display = m === 'partner' ? 'flex' : 'none';
+            document.getElementById('ti-promo-bus-routes-wrap').style.display = m === 'specific' ? 'block' : 'none';
+            if (m === 'specific') renderPromoBusRoutesList();
+        }
+        function renderPromoBusRoutesList(savedRoutes = null) {
+            const wrap = document.getElementById('ti-promo-bus-routes-wrap');
+            if (!wrap) return;
+            const mgmtId = document.getElementById('ti-promo-bus-mgmt')?.value || '';
+            const cur = savedRoutes || Array.from(document.querySelectorAll('.ti-promo-bus-route-cb:checked')).map(x => x.value);
+            const list = ensureTD().buses.filter(b => b.isInterProv && (!mgmtId || b.mgmt1 === mgmtId || b.mgmt2 === mgmtId));
+            wrap.innerHTML = list.length === 0
+                ? `<span style="font-size:12px; color:#64748b; font-style:italic;">Không có tuyến liên tỉnh nào phù hợp.</span>`
+                : list.map(b => `<label style="display:block; font-size:13px; margin:3px 0;"><input type="checkbox" class="ti-promo-bus-route-cb" value="${b.route}" ${cur.includes(b.route) ? 'checked' : ''}> <b>${b.route}</b> (${b.start} - ${b.end})</label>`).join('');
+        }
+        function togglePromoTypeFields(saved = {}) {
+            const t = document.getElementById('ti-promo-type')?.value || 'direct';
+            const fg = (lbl, id, val, extra = '') => `<div class="tp-form-group"><label>${lbl}:</label><input type="text" id="${id}" value="${val || ''}" ${extra}></div>`;
+            document.getElementById('ti-promo-extra').innerHTML = t === 'direct'
+                ? fg('Số tiền giảm (VNĐ)', 'ti-f3', saved.value, 'oninput="dinhDangDauPhay(this)"') + fg('Chi tối thiểu (VNĐ)', 'ti-f4', saved.minSpend, 'oninput="dinhDangDauPhay(this)"')
+                : fg('Phần trăm giảm (%)', 'ti-f3', saved.value, 'oninput="validatePercent(this)"') + fg('Giảm tối đa (VNĐ)', 'ti-f5', saved.maxDiscount, 'oninput="dinhDangDauPhay(this)"') + fg('Chi tối thiểu (VNĐ)', 'ti-f4', saved.minSpend, 'oninput="dinhDangDauPhay(this)"');
+        }
+        function togglePromoLimitQty() {
+            const lim = document.getElementById('ti-promo-limit')?.value;
+            document.getElementById('ti-promo-qty-wrap').style.display = (lim === 'once' || lim === 'unlimited') ? 'none' : 'flex';
+        }
+        function closeTransportItemModal() { document.getElementById('modal-transport-item').style.display = 'none'; }
+
+        async function saveTransportItemModal() {
+            const td = ensureTD();
+            const { kind, idx } = curTransportEdit;
             const v = id => (document.getElementById(id)?.value || '').trim();
 
-            if (curQuickTab === 'bus') {
-                if (!v('qt-f1')) return alert('Vui lòng nhập tên Tuyến Bus!');
-                let fareIds = [];
-                if (v('qt-f5')) {
-                    let bfId = 'bf_' + Date.now();
-                    td.busFares.push({ id: bfId, type: 'Vé ' + v('qt-f1'), price: v('qt-f5') });
-                    fareIds.push(bfId);
-                }
-                td.buses.push({ route: v('qt-f1'), operator: v('qt-f2'), start: v('qt-f3'), end: v('qt-f4'), isInterProv: false, mgmt1: '', mgmt2: '', fareIds });
-            } else if (curQuickTab === 'metro') {
-                if (!v('qt-f1')) return alert('Vui lòng nhập tên Tuyến METRO!');
-                let sts = v('qt-f3') ? v('qt-f3').split(',').map(s => s.trim()).filter(Boolean) : [];
-                td.metros.push({ route: v('qt-f1'), operator: v('qt-f2'), stations: sts, fares: {}, passes: [], activePasses: [] });
-            } else if (curQuickTab === 'train') {
-                if (!v('qt-f1') && !v('qt-f3')) return alert('Vui lòng nhập Mã tàu hoặc Tên ga tàu!');
-                if (v('qt-f1')) td.trains.push({ code: v('qt-f1'), operator: v('qt-f2') });
-                if (v('qt-f3')) td.trainStations.push({ name: v('qt-f3'), province: v('qt-f4'), code: '' });
-            } else if (curQuickTab === 'airline') {
-                if (!v('qt-f1') && !v('qt-f2')) return alert('Vui lòng nhập Hãng bay hoặc Tên sân bay!');
-                if (v('qt-f1')) td.airlines.push({ operator: v('qt-f1') });
-                if (v('qt-f2')) td.airports.push({ name: v('qt-f2'), code: v('qt-f3').toUpperCase(), country: v('qt-f4') });
-            } else if (curQuickTab === 'promo') {
-                if (!v('qt-f1') || !v('qt-f3')) return alert('Vui lòng nhập Nguồn ưu đãi và Mức giảm!');
-                let tg = v('qt-f-target');
-                td.promos.push({
-                    id: 'pr_' + Date.now(),
-                    createdWeekKey: getWeekKey(getGMT7Date()),
-                    source: v('qt-f1'),
-                    startDate: '',
-                    expiry: v('qt-f2'),
-                    targets: tg === 'ALL' ? [] : [tg],
-                    limitType: 'unlimited',
-                    limitQty: 1,
-                    autoApply: !!document.getElementById('qt-f-auto')?.checked,
-                    type: v('qt-f-type'),
-                    value: v('qt-f3'),
-                    minSpend: '',
-                    maxDiscount: ''
-                });
+            if (kind === 'bus') {
+                const isInter = !!document.getElementById('ti-bus-inter')?.checked;
+                const mgmt1 = v('ti-bus-mgmt1'), mgmt2 = isInter ? v('ti-bus-mgmt2') : '';
+                if (isInter && (!mgmt1 || !mgmt2 || mgmt1 === mgmt2)) return alert('Tuyến liên tỉnh bắt buộc chọn 2 Trung tâm quản lý khác nhau!');
+                const obj = { route: v('ti-f1'), operator: v('ti-f2'), start: v('ti-f3'), end: v('ti-f4'), isInterProv: isInter, mgmt1, mgmt2, fareIds: idx >= 0 ? (td.buses[idx].fareIds || []) : [] };
+                if (idx >= 0) td.buses[idx] = obj; else td.buses.push(obj);
+            } else if (kind === 'busFare') {
+                const obj = { id: idx >= 0 ? td.busFares[idx].id : ('bf_' + Date.now()), type: v('ti-f1'), price: v('ti-f2') };
+                if (idx >= 0) td.busFares[idx] = obj; else td.busFares.push(obj);
+            } else if (kind === 'metro') {
+                const obj = { route: v('ti-f1'), operator: v('ti-f2'), stations: idx >= 0 ? (td.metros[idx].stations || []) : [], fares: idx >= 0 ? (td.metros[idx].fares || {}) : {}, passes: idx >= 0 ? (td.metros[idx].passes || []) : [], activePasses: idx >= 0 ? (td.metros[idx].activePasses || []) : [] };
+                if (idx >= 0) td.metros[idx] = obj; else td.metros.push(obj);
+            } else if (kind === 'train') {
+                const obj = { code: v('ti-f1'), operator: v('ti-f2') };
+                if (idx >= 0) td.trains[idx] = obj; else td.trains.push(obj);
+            } else if (kind === 'trainStation') {
+                const obj = { province: v('ti-f1'), name: v('ti-f2'), code: v('ti-f3') };
+                if (idx >= 0) td.trainStations[idx] = obj; else td.trainStations.push(obj);
+            } else if (kind === 'airline') {
+                const obj = { operator: v('ti-f1') };
+                if (idx >= 0) td.airlines[idx] = obj; else td.airlines.push(obj);
+            } else if (kind === 'airport') {
+                const obj = { country: v('ti-f1'), name: v('ti-f2'), code: v('ti-f3') };
+                if (idx >= 0) td.airports[idx] = obj; else td.airports.push(obj);
+            } else if (kind === 'mgmtCenter') {
+                const obj = { id: idx >= 0 ? td.mgmtCenters[idx].id : ('mc_' + Date.now()), province: v('ti-f1'), center: v('ti-f2') };
+                if (idx >= 0) td.mgmtCenters[idx] = obj; else td.mgmtCenters.push(obj);
+            } else if (kind === 'promo') {
+                const pType = v('ti-promo-type') || 'direct';
+                const limType = v('ti-promo-limit') || 'once';
+                const obj = {
+                    id: idx >= 0 ? td.promos[idx].id : ('pr_' + Date.now()),
+                    createdWeekKey: idx >= 0 ? (td.promos[idx].createdWeekKey || getWeekKey(getGMT7Date())) : getWeekKey(getGMT7Date()),
+                    source: v('ti-f1'), startDate: v('ti-f-start'), expiry: v('ti-f2'),
+                    targets: Array.from(document.querySelectorAll('.ti-promo-target:checked')).map(c => c.value),
+                    limitType: limType, limitQty: limType === 'once' ? 1 : (parseInt(v('ti-promo-qty')) || 1),
+                    autoApply: !!document.getElementById('ti-promo-auto')?.checked,
+                    type: pType, value: v('ti-f3'), minSpend: v('ti-f4'), maxDiscount: pType === 'percent' ? v('ti-f5') : '',
+                    busMgmtId: v('ti-promo-bus-mgmt'), busInterProv: !!document.getElementById('ti-promo-bus-inter')?.checked,
+                    busInterMode: v('ti-promo-bus-inter-mode') || 'all', busPartnerMgmtId: v('ti-promo-bus-partner'),
+                    busInterRoutes: Array.from(document.querySelectorAll('.ti-promo-bus-route-cb:checked')).map(c => c.value)
+                };
+                if (idx >= 0) td.promos[idx] = obj; else td.promos.push(obj);
             }
-
-            if (!userDataCache) userDataCache = {};
-            userDataCache.transportData = td;
+            closeTransportItemModal();
+            renderTransportManager();
             await syncKeHoachMaster({ transportData: td });
-            switchQuickTransportTab(curQuickTab, document.querySelector('#modal-quick-transport .qt-tab-btn[style*="44, 62, 80"]'));
-            alert("✅ Đã thêm & đồng bộ sang Kế Hoạch Chi Tiêu!");
+        }
+
+        async function deleteTransportItemModal() {
+            const td = ensureTD();
+            const { kind, idx } = curTransportEdit;
+            if (idx < 0 || !confirm('Bạn có chắc muốn xóa mục này?')) return;
+            const mapArr = { bus: td.buses, busFare: td.busFares, metro: td.metros, train: td.trains, trainStation: td.trainStations, airline: td.airlines, airport: td.airports, mgmtCenter: td.mgmtCenters, promo: td.promos };
+            if (mapArr[kind]) mapArr[kind].splice(idx, 1);
+            closeTransportItemModal();
+            renderTransportManager();
+            await syncKeHoachMaster({ transportData: td });
+        }
+
+        // --- MỆNH GIÁ VÉ BUS ---
+        function openBusFareSelector(busIdx) {
+            const td = ensureTD();
+            currentBusFareEditIdx = busIdx;
+            const b = td.buses[busIdx];
+            document.getElementById('bus-fare-select-title').innerText = `Chọn Mệnh Giá Vé — ${b.route || ''}`;
+            const fares = td.busFares.filter(f => f.type || f.price);
+            const sel = Array.isArray(b.fareIds) ? b.fareIds : [];
+            document.getElementById('bus-fare-select-list').innerHTML = fares.length === 0
+                ? `<p style="text-align:center; color:#666; font-style:italic;">Chưa có mệnh giá vé nào.</p>`
+                : fares.map(f => `<label style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px dashed #ccc; cursor:pointer;"><span><input type="checkbox" class="bus-fare-cb" value="${f.id}" ${sel.includes(f.id) ? 'checked' : ''} style="margin-right:8px;"><b>${f.type}</b></span><span style="color:#d32f2f; font-weight:bold;">${f.price} đ</span></label>`).join('');
+            document.getElementById('modal-bus-fare-select').style.display = 'block';
+        }
+        function closeBusFareSelector() { document.getElementById('modal-bus-fare-select').style.display = 'none'; currentBusFareEditIdx = -1; }
+        async function saveBusFareSelection() {
+            if (currentBusFareEditIdx < 0) return;
+            const td = ensureTD();
+            td.buses[currentBusFareEditIdx].fareIds = Array.from(document.querySelectorAll('#bus-fare-select-list .bus-fare-cb:checked')).map(cb => cb.value);
+            closeBusFareSelector();
+            renderTransportManager();
+            await syncKeHoachMaster({ transportData: td });
+        }
+
+        // --- CHI TIẾT GA & BẢNG GIÁ METRO ---
+        function switchMetroSubTab(subName, btn) {
+            document.querySelectorAll('#modal-metro-detail .sub-tab-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            document.querySelectorAll('#modal-metro-detail .sub-tab-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(`metro-subpanel-${subName}`).classList.add('active');
+        }
+        function openMetroDetail(idx) {
+            currentMetroEditIdx = idx;
+            const m = ensureTD().metros[idx];
+            document.getElementById('metro-detail-title').innerText = `METRO: ${m.route || ''} — ${m.operator || ''}`;
+            document.getElementById('metro-new-station-inp').value = '';
+            renderMetroDetailUI();
+            switchMetroSubTab('stations', document.getElementById('metro-subtab-btn-stations'));
+            document.getElementById('modal-metro-detail').style.display = 'block';
+        }
+        function closeMetroDetail() { document.getElementById('modal-metro-detail').style.display = 'none'; currentMetroEditIdx = -1; }
+        function addMetroStation() {
+            const inp = document.getElementById('metro-new-station-inp');
+            const name = inp.value.trim();
+            if (!name || currentMetroEditIdx < 0) return;
+            const m = ensureTD().metros[currentMetroEditIdx];
+            if (!m.stations) m.stations = [];
+            m.stations.push(name);
+            inp.value = '';
+            renderMetroDetailUI();
+        }
+        function openMetroStAction(sIdx) {
+            curEditStationIdx = sIdx;
+            document.getElementById('mst-title').innerText = `Ga ${sIdx + 1}`;
+            document.getElementById('mst-name-inp').value = ensureTD().metros[currentMetroEditIdx].stations[sIdx] || '';
+            document.getElementById('modal-metro-st-action').style.display = 'block';
+        }
+        function closeMetroStAction() { document.getElementById('modal-metro-st-action').style.display = 'none'; curEditStationIdx = -1; }
+        function saveMetroStRename() {
+            const m = ensureTD().metros[currentMetroEditIdx];
+            const oldN = m.stations[curEditStationIdx], newN = (document.getElementById('mst-name-inp').value || '').trim();
+            if (!newN) return alert('Tên ga không được trống!');
+            if (newN !== oldN) {
+                m.stations[curEditStationIdx] = newN;
+                if (m.fares) {
+                    const up = {};
+                    Object.keys(m.fares).forEach(k => { const p = k.split('__'); up[`${p[0] === oldN ? newN : p[0]}__${p[1] === oldN ? newN : p[1]}`] = m.fares[k]; });
+                    m.fares = up;
+                }
+            }
+            closeMetroStAction(); renderMetroDetailUI();
+        }
+        function deleteMetroStFromModal() {
+            if (!confirm('Xóa ga này?')) return;
+            ensureTD().metros[currentMetroEditIdx].stations.splice(curEditStationIdx, 1);
+            closeMetroStAction(); renderMetroDetailUI();
+        }
+        function onStationDragStart(e, idx) { dragStationIdx = idx; }
+        function onStationDragOver(e) { e.preventDefault(); }
+        function onStationDrop(e, dropIdx) {
+            e.preventDefault();
+            if (dragStationIdx < 0 || dragStationIdx === dropIdx) return;
+            const m = ensureTD().metros[currentMetroEditIdx];
+            m.stations.splice(dropIdx, 0, m.stations.splice(dragStationIdx, 1)[0]);
+            dragStationIdx = -1; renderMetroDetailUI();
+        }
+        function onMetroFareInput(inp) {
+            formatFloatInput(inp);
+            const r = inp.getAttribute('data-r'), c = inp.getAttribute('data-c');
+            const mirror = document.querySelector(`#metro-matrix-container input[data-r="${c}"][data-c="${r}"]`);
+            if (mirror) mirror.value = inp.value;
+        }
+        function renderMetroDetailUI() {
+            const m = ensureTD().metros[currentMetroEditIdx];
+            const stations = m.stations || [], fares = m.fares || {};
+            const chips = document.getElementById('metro-stations-chips');
+            if (stations.length === 0) {
+                chips.className = ''; chips.innerHTML = `<div style="text-align:center; color:#64748b; padding:12px;">Chưa có ga nào.</div>`;
+            } else {
+                chips.className = 'metro-snake-wrap';
+                const buildRow = arrow => stations.map((st, idx) =>
+                    `<div class="metro-node" draggable="true" onclick="openMetroStAction(${idx})" ondragstart="onStationDragStart(event, ${idx})" ondragover="onStationDragOver(event)" ondrop="onStationDrop(event, ${idx})"><div class="metro-node-top">⋮⋮ Ga ${idx + 1}</div><div class="metro-node-name">${st}</div></div>` + (idx < stations.length - 1 ? `<span class="metro-arrow-h">${arrow}</span>` : '')
+                ).join('');
+                chips.innerHTML = `<div style="font-size:12px; font-weight:bold; color:#2563eb;">➡️ Chiều đi</div><div class="metro-snake-row">${buildRow('→')}</div><div style="display:flex; justify-content:space-between; padding:0 60px; font-size:18px; font-weight:bold; color:#2563eb;"><span>↑</span><span>↓</span></div><div class="metro-snake-row">${buildRow('←')}</div><div style="font-size:12px; font-weight:bold; color:#e67e22;">⬅️ Chiều về</div>`;
+            }
+            const wrap = document.getElementById('metro-matrix-container');
+            if (stations.length < 2) {
+                wrap.innerHTML = `<div style="padding:15px; text-align:center; color:#666;">Cần ít nhất 2 ga.</div>`;
+            } else {
+                let html = `<table class="metro-matrix-table"><thead><tr><th rowspan="2" colspan="2">Ga</th>` + stations.map((_, i) => `<th class="ga-num">(Ga) ${i + 1}</th>`).join('') + `</tr><tr>` + stations.map(st => `<th class="ga-name">${st}</th>`).join('') + `</tr></thead><tbody>`;
+                stations.forEach((stR, r) => {
+                    html += `<tr><th class="ga-num">(Ga) ${r + 1}</th><th class="ga-name">${stR}</th>`;
+                    stations.forEach((stC, c) => {
+                        html += r === c ? `<td class="diag-cell"></td>` : `<td><input type="text" class="matrix-fare-inp" data-r="${r}" data-c="${c}" value="${fares[`${stR}__${stC}`] || ''}" placeholder="0" oninput="onMetroFareInput(this)"></td>`;
+                    });
+                    html += `</tr>`;
+                });
+                wrap.innerHTML = html + `</tbody></table>`;
+            }
+        }
+        async function saveMetroDetail() {
+            const td = ensureTD();
+            const m = td.metros[currentMetroEditIdx];
+            const stations = m.stations || [], fares = {};
+            document.querySelectorAll('#metro-matrix-container input.matrix-fare-inp').forEach(inp => {
+                const r = parseInt(inp.getAttribute('data-r')), c = parseInt(inp.getAttribute('data-c')), val = inp.value.trim();
+                if (val && stations[r] && stations[c]) fares[`${stations[r]}__${stations[c]}`] = val;
+            });
+            m.fares = fares;
+            closeMetroDetail();
+            renderTransportManager();
+            await syncKeHoachMaster({ transportData: td });
         }
 
         function deleteExtraItem(day, cat, index) {
