@@ -1179,6 +1179,25 @@
                     saveStatusToDB(dKey, 'khac', nextIdx, itemObj);
                 });
             });
+
+            // Tự động xóa ghi chép mua vé ở Lịch sử nếu vé đó đã bị xóa bên Kế Hoạch
+            const activeWeekPassIds = new Set();
+            (td.metros || []).forEach(m => {
+                (m?.activePasses || []).forEach(ap => {
+                    if (ap && ap.id && ap.fundingSource !== 'fund') activeWeekPassIds.add(ap.id);
+                });
+            });
+            daysArr.forEach(dKey => {
+                const khacObj = trackingData[dKey] && trackingData[dKey]['khac'];
+                if (!khacObj) return;
+                Object.keys(khacObj).forEach(k => {
+                    const it = khacObj[k];
+                    if (it && it.isMetroPassPurchase && it.metroPassId && !activeWeekPassIds.has(it.metroPassId)) {
+                        trackingData[dKey]['khac'][k] = null;
+                        saveStatusToDB(dKey, 'khac', k, null);
+                    }
+                });
+            });
         }
 
         // --- BẮT ĐẦU CHỈNH SỬA MODULE JAVASCRIPT ---
@@ -2475,8 +2494,25 @@
         async function removeActiveMetroPass(idx) {
             if (!confirm('Xóa lịch sử mua vé này?')) return;
             const td = ensureTD();
-            td.metros[currentMetroEditIdx].activePasses.splice(idx, 1);
+            const removed = td.metros[currentMetroEditIdx].activePasses.splice(idx, 1)[0];
+
+            // Xóa luôn dòng mua vé tương ứng trong Lịch sử chi tiêu (trackingData)
+            if (removed && removed.id) {
+                daysArr.forEach(dKey => {
+                    const khacObj = trackingData[dKey] && trackingData[dKey]['khac'];
+                    if (!khacObj) return;
+                    Object.keys(khacObj).forEach(k => {
+                        const it = khacObj[k];
+                        if (it && it.isMetroPassPurchase && it.metroPassId === removed.id) {
+                            trackingData[dKey]['khac'][k] = null;
+                            saveStatusToDB(dKey, 'khac', k, null);
+                        }
+                    });
+                });
+            }
+
             renderMetroPassesUI();
+            renderData();
             await syncKeHoachMaster({ transportData: td });
         }
 
