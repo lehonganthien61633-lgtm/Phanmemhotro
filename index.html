@@ -450,7 +450,7 @@
                     </thead>
                     <tbody id="add-expense-tbody"></tbody>
                 </table>
-                <<button type="button" class="btn-add-row" onclick="addExtraModalRow()">+ Thêm dòng</button>
+                <button type="button" class="btn-add-row" onclick="addExtraModalRow()">+ Thêm dòng</button>
                 <button type="button" class="btn-save-wide" onclick="confirmAddItem()">Hoàn thành</button>
             </div>
         </div>
@@ -2197,8 +2197,8 @@
                     html += `</tr>`;
                 });
                 wrap.innerHTML = html + `</tbody></table>`;
-                renderMetroPassesUI();
             }
+        renderMetroPassesUI();
         }
         async function saveMetroDetail() {
             const td = ensureTD();
