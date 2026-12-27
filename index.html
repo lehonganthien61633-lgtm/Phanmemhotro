@@ -873,25 +873,12 @@
             <div class="modal-wide-content" style="max-width: 460px;">
                 <span class="modal-close" onclick="closeBuyMetroPass()">&times;</span>
                 <h3 style="text-align:center; margin-top:0; color:#2c3e50;">🛒 Mua Vé METRO</h3>
-                <div class="tp-form-group"><label>Chọn loại vé:</label><select id="buy-pass-sel" onchange="onBuyPassDateOrSourceChange()"></select></div>
+                <div class="tp-form-group"><label>Chọn loại vé:</label><select id="buy-pass-sel" onchange="updateBuyPassExpiry()"></select></div>
                 <div class="tp-form-group"><label>Đối tượng:</label><input type="text" id="buy-pass-priority" readonly class="readonly-input"></div>
-                <div class="tp-form-group"><label>Ngày mua:</label><input type="date" id="buy-pass-start" onchange="onBuyPassDateOrSourceChange()"></div>
+                <div class="tp-form-group"><label>Ngày mua (Hôm nay):</label><input type="date" id="buy-pass-start" readonly class="readonly-input"></div>
                 <div class="tp-form-group"><label>HSD đến hết ngày:</label><input type="text" id="buy-pass-end" readonly class="readonly-input"></div>
                 <div class="tp-form-group"><label>Thành tiền:</label><input type="text" id="buy-pass-price" readonly class="readonly-input" style="font-weight:bold; color:#d32f2f;"></div>
-                <div class="tp-form-group">
-                    <label>Nguồn tiền thanh toán:</label>
-                    <select id="buy-pass-source" onchange="onBuyPassDateOrSourceChange()">
-                        <option value="week">Chi tiêu tuần</option>
-                        <option value="fund">Từ Quỹ (Kiểm Toán)</option>
-                    </select>
-                </div>
-                <div id="buy-pass-fund-box" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:12px;">
-                    <div class="tp-form-group" style="margin-bottom:6px;">
-                        <label>Chọn Kho Quỹ:</label>
-                        <select id="buy-pass-fund-sel" onchange="validateBuyPassFundBalance()"></select>
-                    </div>
-                    <div id="buy-pass-fund-warn" style="font-size:13px; font-weight:bold; margin-top:4px;"></div>
-                </div>
+                <div class="tp-form-group"><label>Nguồn tiền thanh toán:</label><input type="text" value="Chi tiêu tuần" readonly class="readonly-input" style="font-weight:bold; color:#2c3e50;"></div>
                 <button type="button" class="btn-save-wide" style="background:#16a34a;" onclick="confirmBuyMetroPass()">✅ Xác nhận mua vé</button>
             </div>
         </div>
@@ -2284,9 +2271,6 @@
             return formatToInputDate(d);
         }
 
-        const KIEMTOAN_DB_BASE = "https://chitieu-b3a31-default-rtdb.asia-southeast1.firebasedatabase.app/kiemtoanData/";
-        let cachedFundStorages = [];
-
         function openBuyMetroPass() {
             const m = ensureTD().metros[currentMetroEditIdx];
             const passes = m?.passes || [];
@@ -2294,8 +2278,6 @@
             const uMap = { day: 'Ngày', week: 'Tuần', month: 'Tháng' };
             document.getElementById('buy-pass-sel').innerHTML = passes.map((p, i) => `<option value="${i}">${p.name} (${p.duration} ${uMap[p.unit] || 'Ngày'}) - ${p.price}đ</option>`).join('');
             document.getElementById('buy-pass-start').value = formatToInputDate(getGMT7Date());
-            document.getElementById('buy-pass-source').value = 'week';
-            document.getElementById('buy-pass-fund-box').style.display = 'none';
             updateBuyPassExpiry();
             document.getElementById('modal-buy-metro-pass').style.display = 'block';
         }
@@ -2312,74 +2294,12 @@
             const m = ensureTD().metros[currentMetroEditIdx];
             const idx = parseInt(document.getElementById('buy-pass-sel')?.value) || 0;
             const p = m?.passes?.[idx];
-            const startStr = document.getElementById('buy-pass-start').value;
-            if (!p || !startStr) return;
+            const startStr = formatToInputDate(getGMT7Date());
+            document.getElementById('buy-pass-start').value = startStr;
+            if (!p) return;
             document.getElementById('buy-pass-priority').value = p.target || 'Thường';
             document.getElementById('buy-pass-end').value = calcPassEndDate(startStr, p.unit, p.duration).split('-').reverse().join('/');
             document.getElementById('buy-pass-price').value = (p.price || '0') + ' đ';
-            if (document.getElementById('buy-pass-source').value === 'fund') validateBuyPassFundBalance();
-        }
-
-        async function loadProjectedFundStorages(buyDateISO) {
-            cachedFundStorages = [];
-            if (!currentUserPhone) return [];
-            try {
-                const res = await fetch(KIEMTOAN_DB_BASE + currentUserPhone + '.json', { cache: 'no-store' });
-                const ktData = await res.json();
-                if (!ktData) return [];
-                const toList = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
-                const dates = Object.keys(ktData).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && ktData[d] && toList(ktData[d].quy).length > 0).sort();
-                if (dates.length === 0) return [];
-                const pastDates = dates.filter(d => d <= buyDateISO);
-                const baseDate = pastDates.length ? pastDates[pastDates.length - 1] : dates[dates.length - 1];
-                const ktFunds = toList(ktData[baseDate].quy);
-                ktFunds.forEach(q => {
-                    if (!q || !q.name) return;
-                    toList(q.storages).forEach(s => {
-                        if (!s || !s.name) return;
-                        cachedFundStorages.push({ fundName: q.name.trim(), storageName: s.name.trim(), balance: Number(s.v) || 0 });
-                    });
-                });
-            } catch (e) {}
-            return cachedFundStorages;
-        }
-
-        async function onBuyPassDateOrSourceChange() {
-            updateBuyPassExpiry();
-            const src = document.getElementById('buy-pass-source').value;
-            const box = document.getElementById('buy-pass-fund-box');
-            if (src !== 'fund') { box.style.display = 'none'; return; }
-            box.style.display = 'block';
-            const buyDate = document.getElementById('buy-pass-start').value;
-            const list = await loadProjectedFundStorages(buyDate);
-            const cost = getBuyPassCost();
-            const enoughList = list.filter(x => x.balance >= cost);
-            if (list.length === 0 || enoughList.length === 0) {
-                alert(`⚠️ Không có kho quỹ nào đủ số dư (${cost.toLocaleString('en-US')} đ).\nHệ thống tự chuyển sang Chi tiêu tuần!`);
-                document.getElementById('buy-pass-source').value = 'week';
-                box.style.display = 'none';
-                return;
-            }
-            document.getElementById('buy-pass-fund-sel').innerHTML = list.map((x, i) =>
-                `<option value="${i}">${x.fundName} - ${x.storageName} (${x.balance.toLocaleString('en-US')} đ)</option>`
-            ).join('');
-            validateBuyPassFundBalance();
-        }
-
-        function validateBuyPassFundBalance() {
-            const idx = parseInt(document.getElementById('buy-pass-fund-sel').value);
-            const warnEl = document.getElementById('buy-pass-fund-warn');
-            const chosen = cachedFundStorages[idx];
-            const cost = getBuyPassCost();
-            if (!chosen) return;
-            if (chosen.balance < cost) {
-                const alt = cachedFundStorages.find(x => x.balance >= cost);
-                warnEl.style.color = '#dc2626';
-                warnEl.innerText = alt ? `⚠️ Kho này không đủ tiền! Gợi ý: ${alt.fundName} - ${alt.storageName}` : '⚠️ Không đủ tiền!';
-            } else {
-                warnEl.style.color = '#16a34a';
-                warnEl.innerText = '✅ Số dư đủ để thanh toán.';
-            }
         }
 
         async function confirmBuyMetroPass() {
@@ -2387,32 +2307,21 @@
             const m = td.metros[currentMetroEditIdx];
             const idx = parseInt(document.getElementById('buy-pass-sel')?.value) || 0;
             const p = m?.passes?.[idx];
-            const startStr = document.getElementById('buy-pass-start').value;
-            if (!p || !startStr) return;
+            const startStr = formatToInputDate(getGMT7Date());
+            if (!p) return;
 
             const cost = getBuyPassCost();
-            const source = document.getElementById('buy-pass-source').value;
-            let fundName = '', storageName = '';
-
-            if (source === 'fund') {
-                const fIdx = parseInt(document.getElementById('buy-pass-fund-sel').value);
-                const chosen = cachedFundStorages[fIdx];
-                if (!chosen || chosen.balance < cost) return alert('⚠️ Kho quỹ đã chọn không đủ tiền!');
-                fundName = chosen.fundName;
-                storageName = chosen.storageName;
-            }
-
             if (!Array.isArray(m.activePasses)) m.activePasses = [];
             m.activePasses.push({
                 id: 'ap_' + Date.now(), passName: p.name || 'Vé kỳ hạn', priority: p.target || 'Thường',
                 qty: 1, price: p.price || '0', costAmount: cost, startDate: startStr,
                 endDate: calcPassEndDate(startStr, p.unit, p.duration),
-                fundingSource: source, fundName, storageName
+                fundingSource: 'week', fundName: '', storageName: ''
             });
             closeBuyMetroPass();
             renderMetroPassesUI();
             await syncKeHoachMaster({ transportData: td });
-            alert(`✅ Đã mua ${p.name} (${source === 'fund' ? 'Từ Quỹ: ' + fundName : 'Chi tiêu tuần'}) và đồng bộ sang Kế Hoạch!`);
+            alert(`✅ Đã mua ${p.name} (Nguồn: Chi tiêu tuần) và đồng bộ sang Kế Hoạch!`);
         }
 
         async function removeActiveMetroPass(idx) {
