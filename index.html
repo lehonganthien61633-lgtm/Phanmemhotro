@@ -775,7 +775,7 @@
             </div>
         </div>
 
-        <!-- MODAL CHI TIẾT GA & BẢNG GIÁ METRO -->
+        <!-- MODAL CHI TIẾT GA, BẢNG GIÁ, VÉ & LỊCH SỬ METRO -->
         <div id="modal-metro-detail" class="modal-wide" style="z-index: 1057;">
             <div class="modal-wide-content" style="width: 920px;">
                 <span class="modal-close" onclick="closeMetroDetail()">&times;</span>
@@ -783,7 +783,10 @@
                 <div class="sub-tab-bar">
                     <button type="button" id="metro-subtab-btn-stations" class="sub-tab-btn active" onclick="switchMetroSubTab('stations', this)">1. Danh sách Ga</button>
                     <button type="button" id="metro-subtab-btn-fares" class="sub-tab-btn" onclick="switchMetroSubTab('fares', this)">2. Bảng Giá Vé Chặng</button>
+                    <button type="button" id="metro-subtab-btn-passes" class="sub-tab-btn" onclick="switchMetroSubTab('passes', this)">3. Vé</button>
+                    <button type="button" id="metro-subtab-btn-history" class="sub-tab-btn" onclick="switchMetroSubTab('history', this)">4. Lịch sử mua vé</button>
                 </div>
+
                 <div id="metro-subpanel-stations" class="sub-tab-panel active">
                     <div style="display:flex; gap:8px; margin-bottom:10px;">
                         <input type="text" id="metro-new-station-inp" placeholder="Nhập tên ga mới..." onkeydown="if(event.key==='Enter') addMetroStation()" style="flex:1; padding:8px; border:1px solid #aaa; border-radius:6px; font-family:inherit; font-size:15px;">
@@ -791,11 +794,109 @@
                     </div>
                     <div id="metro-stations-chips"></div>
                 </div>
+
                 <div id="metro-subpanel-fares" class="sub-tab-panel">
                     <div style="font-weight:bold; font-size:14px; margin-bottom:6px;">Bảng giá vé từng chặng (Đơn vị: 1.000 VNĐ — tự đối xứng 2 chiều):</div>
                     <div class="metro-matrix-wrap" id="metro-matrix-container"></div>
                 </div>
+
+                <div id="metro-subpanel-passes" class="sub-tab-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <b>Danh sách mệnh giá vé kỳ hạn:</b>
+                        <button type="button" class="btn-add-row" style="margin:0; padding:7px 14px;" onclick="openMetroPassTypeModal(-1)">+ Thêm mệnh giá vé</button>
+                    </div>
+                    <table class="modal-table" style="margin-top:0;">
+                        <thead>
+                            <tr>
+                                <th style="width:6%;">STT</th>
+                                <th style="width:24%;">Loại vé</th>
+                                <th style="width:18%;">Thời hạn</th>
+                                <th style="width:18%;">Đối tượng</th>
+                                <th style="width:18%;">Giá tiền (VNĐ)</th>
+                                <th style="width:16%;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metro-passes-tbody"></tbody>
+                    </table>
+                </div>
+
+                <div id="metro-subpanel-history" class="sub-tab-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <b style="color:#166534;">🎫 Lịch sử mua vé (Trong HSD sẽ tính 0 đ khi đi METRO):</b>
+                        <button type="button" class="btn-sample" style="background:#0ea5e9; padding:7px 14px;" onclick="openBuyMetroPass()">🛒 Mua vé</button>
+                    </div>
+                    <table class="modal-table" style="margin-top:0;">
+                        <thead>
+                            <tr>
+                                <th style="width:6%;">STT</th>
+                                <th style="width:22%;">Loại vé</th>
+                                <th style="width:14%;">Đối tượng</th>
+                                <th style="width:15%;">Ngày mua</th>
+                                <th style="width:15%;">HSD</th>
+                                <th style="width:18%;">Thành tiền</th>
+                                <th style="width:10%;">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metro-history-tbody"></tbody>
+                    </table>
+                </div>
+
                 <button type="button" class="btn-save-wide" onclick="saveMetroDetail()">Xác nhận & Lưu Tuyến METRO</button>
+            </div>
+        </div>
+
+        <!-- MODAL THÊM / SỬA / XÓA MỆNH GIÁ VÉ METRO -->
+        <div id="modal-metro-pass-type" class="modal-wide" style="z-index: 1061;">
+            <div class="modal-wide-content" style="max-width: 460px;">
+                <span class="modal-close" onclick="closeMetroPassTypeModal()">&times;</span>
+                <h3 id="mpt-title" style="text-align:center; margin-top:0; color:#2c3e50;">Thêm Mệnh Giá Vé METRO</h3>
+                <datalist id="mpt-target-list"></datalist>
+                <div class="tp-form-group"><label>Loại vé:</label>
+                    <select id="mpt-unit">
+                        <option value="day">Vé ngày</option>
+                        <option value="week">Vé tuần</option>
+                        <option value="month">Vé tháng</option>
+                    </select>
+                </div>
+                <div class="tp-form-group"><label>Thời gian sử dụng:</label><input type="number" min="1" id="mpt-duration" value="1"></div>
+                <div class="tp-form-group"><label>Đối tượng:</label><input type="text" id="mpt-target" list="mpt-target-list" placeholder="VD: Thường, HSSV..."></div>
+                <div class="tp-form-group"><label>Giá tiền (VNĐ):</label><input type="text" id="mpt-price" placeholder="VD: 40,000" oninput="dinhDangDauPhay(this)"></div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="button" class="btn-save-wide" style="margin-top:0; background:#16a34a; flex:2;" onclick="saveMetroPassTypeModal()">💾 Lưu</button>
+                    <button type="button" id="mpt-btn-del" class="btn-save-wide" style="margin-top:0; background:#ef4444; flex:1; display:none;" onclick="deleteMetroPassTypeModal()">🗑️ Xóa</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL MUA VÉ METRO -->
+        <div id="modal-buy-metro-pass" class="modal-wide" style="z-index: 1062;">
+            <div class="modal-wide-content" style="max-width: 460px;">
+                <span class="modal-close" onclick="closeBuyMetroPass()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50;">🛒 Mua Vé METRO</h3>
+                <div class="tp-form-group"><label>Chọn loại vé:</label><select id="buy-pass-sel" onchange="updateBuyPassExpiry()"></select></div>
+                <div class="tp-form-group"><label>Đối tượng:</label><input type="text" id="buy-pass-priority" readonly class="readonly-input"></div>
+                <div class="tp-form-group"><label>Ngày mua:</label><input type="date" id="buy-pass-start" onchange="updateBuyPassExpiry()"></div>
+                <div class="tp-form-group"><label>HSD đến hết ngày:</label><input type="text" id="buy-pass-end" readonly class="readonly-input"></div>
+                <div class="tp-form-group"><label>Thành tiền:</label><input type="text" id="buy-pass-price" readonly class="readonly-input" style="font-weight:bold; color:#d32f2f;"></div>
+                <button type="button" class="btn-save-wide" style="background:#16a34a;" onclick="confirmBuyMetroPass()">✅ Xác nhận mua vé</button>
+            </div>
+        </div>
+
+        <!-- MODAL HOÀN TÁC LỊCH SỬ -->
+        <div id="modal-undo-confirm" class="modal-wide" style="z-index: 1065;">
+            <div class="modal-wide-content" style="max-width: 360px; text-align: center;">
+                <span class="modal-close" onclick="closeUndoModal()">&times;</span>
+                <h3 style="margin-top:0; color:#e67e22;">↩️ XÁC NHẬN HOÀN TÁC</h3>
+                <p id="undo-item-title" style="font-weight:bold; color:#2c3e50; margin:10px 0;"></p>
+                <div id="undo-qty-box" style="margin:15px 0; display:none;">
+                    <label style="display:block; font-weight:bold; margin-bottom:6px;">Chọn số lượng muốn hoàn tác:</label>
+                    <select id="undo-qty-sel" style="width:100%; padding:10px; font-size:16px; border:2px solid #ddd; border-radius:6px; text-align:center; font-weight:bold;"></select>
+                </div>
+                <p id="undo-single-msg" style="color:#555; font-size:14px; margin:15px 0; display:none;">Bạn có chắc muốn hoàn tác khoản chi này?</p>
+                <div class="modal-btns" style="margin-top:15px;">
+                    <button type="button" class="btn-cancel" onclick="closeUndoModal()">Hủy</button>
+                    <button type="button" class="btn-confirm" onclick="confirmUndoAction()">Xong</button>
+                </div>
             </div>
         </div>
 
@@ -2063,6 +2164,7 @@
                     html += `</tr>`;
                 });
                 wrap.innerHTML = html + `</tbody></table>`;
+                renderMetroPassesUI();
             }
         }
         async function saveMetroDetail() {
@@ -2076,6 +2178,146 @@
             m.fares = fares;
             closeMetroDetail();
             renderTransportManager();
+            await syncKeHoachMaster({ transportData: td });
+        }
+
+        let curPassTypeEditIdx = -1;
+
+        function renderMetroPassesUI() {
+            const m = ensureTD().metros[currentMetroEditIdx];
+            if (!m) return;
+            if (!Array.isArray(m.passes)) m.passes = [];
+            if (!Array.isArray(m.activePasses)) m.activePasses = [];
+            const uMap = { day: 'Ngày', week: 'Tuần', month: 'Tháng' };
+
+            const tb = document.getElementById('metro-passes-tbody');
+            tb.innerHTML = m.passes.length === 0
+                ? `<tr><td colspan="6" style="color:#666; font-style:italic;">Chưa có mệnh giá vé nào.</td></tr>`
+                : m.passes.map((p, i) => `<tr>
+                    <td>${i + 1}</td><td><b>${p.name || ''}</b></td>
+                    <td>${p.duration || 1} ${uMap[p.unit] || 'Ngày'}</td><td>${p.target || 'Thường'}</td>
+                    <td style="color:#d32f2f; font-weight:bold;">${p.price || '0'} đ</td>
+                    <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openMetroPassTypeModal(${i})">⚙️</button></td>
+                </tr>`).join('');
+
+            const hTb = document.getElementById('metro-history-tbody');
+            hTb.innerHTML = m.activePasses.length === 0
+                ? `<tr><td colspan="7" style="color:#666; font-style:italic;">Chưa có lịch sử mua vé nào.</td></tr>`
+                : m.activePasses.map((ap, i) => {
+                    const s = ap.startDate ? ap.startDate.split('-').reverse().join('/') : '--';
+                    const e = ap.endDate ? ap.endDate.split('-').reverse().join('/') : '--';
+                    const costTxt = (Number(ap.costAmount) || 0).toLocaleString('en-US') + ' đ';
+                    return `<tr>
+                        <td>${i + 1}</td><td><b>${ap.passName || ''}</b></td><td>${ap.priority || 'Thường'}</td>
+                        <td>${s}</td><td>${e}</td><td style="color:#d32f2f; font-weight:bold;">${costTxt}</td>
+                        <td><button type="button" class="btn-remove-row" onclick="removeActiveMetroPass(${i})">X</button></td>
+                    </tr>`;
+                }).join('');
+        }
+
+        function openMetroPassTypeModal(idx = -1) {
+            const m = ensureTD().metros[currentMetroEditIdx];
+            if (!m) return;
+            if (!Array.isArray(m.passes)) m.passes = [];
+            curPassTypeEditIdx = idx;
+            const isEdit = idx >= 0;
+            const p = isEdit ? m.passes[idx] : { unit: 'day', duration: 1, target: 'Thường', price: '' };
+            const existTargets = Array.from(new Set(['Thường', 'HSSV', 'Ưu tiên', ...m.passes.map(x => x.target).filter(Boolean)]));
+            document.getElementById('mpt-target-list').innerHTML = existTargets.map(v => `<option value="${v}"></option>`).join('');
+            document.getElementById('mpt-title').innerText = isEdit ? 'Chỉnh sửa Mệnh Giá Vé METRO' : 'Thêm Mệnh Giá Vé METRO';
+            document.getElementById('mpt-unit').value = p.unit || 'day';
+            document.getElementById('mpt-duration').value = p.duration || 1;
+            document.getElementById('mpt-target').value = p.target || 'Thường';
+            document.getElementById('mpt-price').value = p.price || '';
+            document.getElementById('mpt-btn-del').style.display = isEdit ? 'block' : 'none';
+            document.getElementById('modal-metro-pass-type').style.display = 'block';
+        }
+        function closeMetroPassTypeModal() { document.getElementById('modal-metro-pass-type').style.display = 'none'; curPassTypeEditIdx = -1; }
+
+        async function saveMetroPassTypeModal() {
+            const td = ensureTD();
+            const m = td.metros[currentMetroEditIdx];
+            const unit = document.getElementById('mpt-unit').value;
+            const duration = Math.max(1, parseInt(document.getElementById('mpt-duration').value) || 1);
+            const target = (document.getElementById('mpt-target').value || '').trim() || 'Thường';
+            const price = (document.getElementById('mpt-price').value || '').trim();
+            if (!price) return alert('Vui lòng nhập Giá tiền!');
+            const uName = { day: 'ngày', week: 'tuần', month: 'tháng' };
+            const obj = { id: curPassTypeEditIdx >= 0 ? m.passes[curPassTypeEditIdx].id : ('mp_' + Date.now()), name: `Vé ${duration} ${uName[unit] || 'ngày'}`, unit, duration, target, price };
+            if (curPassTypeEditIdx >= 0) m.passes[curPassTypeEditIdx] = obj; else m.passes.push(obj);
+            closeMetroPassTypeModal();
+            renderMetroPassesUI();
+            await syncKeHoachMaster({ transportData: td });
+        }
+
+        async function deleteMetroPassTypeModal() {
+            const td = ensureTD();
+            const m = td.metros[currentMetroEditIdx];
+            if (curPassTypeEditIdx < 0 || !confirm('Xóa mệnh giá vé này?')) return;
+            m.passes.splice(curPassTypeEditIdx, 1);
+            closeMetroPassTypeModal();
+            renderMetroPassesUI();
+            await syncKeHoachMaster({ transportData: td });
+        }
+
+        function calcPassEndDate(startStr, unit, duration) {
+            const p = startStr.split('-');
+            const d = new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]));
+            const dur = Math.max(1, parseInt(duration) || 1);
+            if (unit === 'day') d.setDate(d.getDate() + dur - 1);
+            else if (unit === 'week') d.setDate(d.getDate() + dur * 7 - 1);
+            else if (unit === 'month') { d.setMonth(d.getMonth() + dur); d.setDate(d.getDate() - 1); }
+            return formatToInputDate(d);
+        }
+
+        function openBuyMetroPass() {
+            const m = ensureTD().metros[currentMetroEditIdx];
+            const passes = m?.passes || [];
+            if (passes.length === 0) return alert('Chưa có mệnh giá vé nào! Hãy sang mục "3. Vé" để thêm trước.');
+            const uMap = { day: 'Ngày', week: 'Tuần', month: 'Tháng' };
+            document.getElementById('buy-pass-sel').innerHTML = passes.map((p, i) => `<option value="${i}">${p.name} (${p.duration} ${uMap[p.unit] || 'Ngày'}) - ${p.price}đ</option>`).join('');
+            document.getElementById('buy-pass-start').value = formatToInputDate(getGMT7Date());
+            updateBuyPassExpiry();
+            document.getElementById('modal-buy-metro-pass').style.display = 'block';
+        }
+        function closeBuyMetroPass() { document.getElementById('modal-buy-metro-pass').style.display = 'none'; }
+
+        function updateBuyPassExpiry() {
+            const m = ensureTD().metros[currentMetroEditIdx];
+            const idx = parseInt(document.getElementById('buy-pass-sel')?.value) || 0;
+            const p = m?.passes?.[idx];
+            const startStr = document.getElementById('buy-pass-start').value;
+            if (!p || !startStr) return;
+            document.getElementById('buy-pass-priority').value = p.target || 'Thường';
+            document.getElementById('buy-pass-end').value = calcPassEndDate(startStr, p.unit, p.duration).split('-').reverse().join('/');
+            document.getElementById('buy-pass-price').value = (p.price || '0') + ' đ';
+        }
+
+        async function confirmBuyMetroPass() {
+            const td = ensureTD();
+            const m = td.metros[currentMetroEditIdx];
+            const idx = parseInt(document.getElementById('buy-pass-sel')?.value) || 0;
+            const p = m?.passes?.[idx];
+            const startStr = document.getElementById('buy-pass-start').value;
+            if (!p || !startStr) return;
+            const cost = parseFloat(String(p.price || '0').replace(/,/g, '')) || 0;
+            if (!Array.isArray(m.activePasses)) m.activePasses = [];
+            m.activePasses.push({
+                id: 'ap_' + Date.now(), passName: p.name || 'Vé kỳ hạn', priority: p.target || 'Thường',
+                qty: 1, price: p.price || '0', costAmount: cost, startDate: startStr,
+                endDate: calcPassEndDate(startStr, p.unit, p.duration), fundingSource: 'week', fundName: '', storageName: ''
+            });
+            closeBuyMetroPass();
+            renderMetroPassesUI();
+            await syncKeHoachMaster({ transportData: td });
+            alert(`✅ Đã mua ${p.name} và đồng bộ sang Kế Hoạch!`);
+        }
+
+        async function removeActiveMetroPass(idx) {
+            if (!confirm('Xóa lịch sử mua vé này?')) return;
+            const td = ensureTD();
+            td.metros[currentMetroEditIdx].activePasses.splice(idx, 1);
+            renderMetroPassesUI();
             await syncKeHoachMaster({ transportData: td });
         }
 
@@ -2174,51 +2416,60 @@
             }
         }
 
-        function undoCheck(day, cat, index, checkboxEl) {
+        let pendingUndoAction = null;
+
+        function openUndoModal(day, cat, index, title) {
             if (!trackingData[day] || !trackingData[day][cat]) return;
+            let currentData = trackingData[day][cat][index];
+            let maxUndo = (typeof currentData === 'object' && currentData !== null) ? (currentData.count || 1) : 1;
+
+            pendingUndoAction = { day, cat, index, maxUndo };
+            document.getElementById('undo-item-title').innerText = title || 'Khoản chi';
+
+            const qtyBox = document.getElementById('undo-qty-box');
+            const singleMsg = document.getElementById('undo-single-msg');
+            const qtySel = document.getElementById('undo-qty-sel');
+
+            if (maxUndo > 1) {
+                qtySel.innerHTML = '';
+                for (let i = 1; i <= maxUndo; i++) {
+                    qtySel.innerHTML += `<option value="${i}" ${i === maxUndo ? 'selected' : ''}>Hoàn tác ${i} / ${maxUndo}</option>`;
+                }
+                qtyBox.style.display = 'block';
+                singleMsg.style.display = 'none';
+            } else {
+                qtyBox.style.display = 'none';
+                singleMsg.style.display = 'block';
+            }
+            document.getElementById('modal-undo-confirm').style.display = 'block';
+        }
+
+        function closeUndoModal() {
+            document.getElementById('modal-undo-confirm').style.display = 'none';
+            pendingUndoAction = null;
+        }
+
+        function confirmUndoAction() {
+            if (!pendingUndoAction) return;
+            let { day, cat, index, maxUndo } = pendingUndoAction;
             let currentData = trackingData[day][cat][index];
 
             if (currentData === true) {
-                if (!confirm("Bạn có muốn hoàn tác (bỏ tích) khoản chi này?")) {
-                    if (checkboxEl) checkboxEl.checked = true;
-                    return;
-                }
                 trackingData[day][cat][index] = null;
                 currentData = null;
             } else if (typeof currentData === 'object' && currentData !== null) {
                 if (!Array.isArray(currentData.history)) currentData.history = [];
-                let maxUndo = currentData.count || 1;
-                let undoQty = 1;
-
-                if (maxUndo > 1) {
-                    let input = prompt(`Khoản này đã chi ${maxUndo} lần. Nhập số lượng muốn hoàn tác (từ 1 đến ${maxUndo}):`, maxUndo);
-                    if (input === null) {
-                        if (checkboxEl) checkboxEl.checked = true;
-                        return;
-                    }
-                    undoQty = parseInt(input, 10);
-                    if (isNaN(undoQty) || undoQty < 1 || undoQty > maxUndo) {
-                        alert(`Vui lòng nhập số từ 1 đến ${maxUndo}!`);
-                        if (checkboxEl) checkboxEl.checked = true;
-                        return;
-                    }
-                } else {
-                    if (!confirm("Bạn có muốn hoàn tác (bỏ tích) khoản chi này?")) {
-                        if (checkboxEl) checkboxEl.checked = true;
-                        return;
-                    }
-                }
-
+                let undoQty = maxUndo > 1 ? (parseInt(document.getElementById('undo-qty-sel').value, 10) || 1) : 1;
                 currentData.count = Math.max(0, maxUndo - undoQty);
                 for (let i = 0; i < undoQty; i++) currentData.history.pop();
                 currentData.done = false;
-
                 if (currentData.count === 0 && !currentData.isExtra) {
                     trackingData[day][cat][index] = null;
                     currentData = null;
                 }
             }
             saveStatusToDB(day, cat, index, currentData);
+            closeUndoModal();
             renderData();
         }
 
@@ -2369,11 +2620,12 @@
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th class="col-check">Xong</th>
+                                            ${currentViewMode === 'history' ? '' : '<th class="col-check">Xong</th>'}
                                             <th class="col-nd">Nội dung / Đối tượng</th>
                                             <th class="col-gia">${currentViewMode === 'history' ? 'Giá Dự Kiến' : 'Giá'}</th>
                                             <th class="col-sl">${currentViewMode === 'history' ? 'SL' : 'SL Còn'}</th>
                                             <th class="col-tong">${currentViewMode === 'history' ? 'Thực Chi' : 'Thành tiền'}</th>
+                                            ${currentViewMode === 'history' ? '<th style="width:12%; text-align:center;">Hoàn tác</th>' : ''}
                                         </tr>
                                     </thead>`;
 
@@ -2464,8 +2716,9 @@
                                         checkHtml += `<br><span style="cursor:pointer; color:#e74c3c; font-size:12px; font-weight:bold;" onclick="deleteExtraItem('${dayKey}', '${catKey}', '${index}')">❌ Xóa</span>`;
                                     }
                                 } else {
-                                    displaySl = totalSl; rowCssClass = 'item-done'; 
-                                    checkHtml = `<input type="checkbox" class="done-check" checked onclick="undoCheck('${dayKey}', '${catKey}', '${index}', this)">`;
+                                    displaySl = totalSl; rowCssClass = 'item-done';
+                                    let safeTitle = title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                                    checkHtml = `<button type="button" onclick="openUndoModal('${dayKey}', '${catKey}', '${index}', '${safeTitle}')" style="background:#e67e22; color:#fff; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:13px; text-decoration:none;">↩️ Hoàn tác</button>`;
                                     if (tData && tData.history && tData.history.length > 0) {
                                         let sumActual = tData.history.reduce((a, b) => a + Number(b || 0), 0);
                                         finalPriceStr = `<span style="color:#27ae60; font-weight:bold;">${formatVND(sumActual)}</span>`;
@@ -2474,13 +2727,23 @@
                                     }
                                 }
 
-                                catHtml += `<tr id="row-${dayKey}-${catKey}-${index}" class="${rowCssClass}">
-                                                <td class="col-check">${checkHtml}</td>
-                                                <td>${title}</td>
-                                                <td class="col-gia">${formatVND(giaFormatted)}</td>
-                                                <td class="col-sl" style="font-weight:bold;">${displaySl}</td>
-                                                <td class="col-tong">${finalPriceStr}</td>
-                                            </tr>`;
+                                if (currentViewMode === 'history') {
+                                    catHtml += `<tr id="row-${dayKey}-${catKey}-${index}" class="${rowCssClass}">
+                                                    <td>${title}</td>
+                                                    <td class="col-gia">${formatVND(giaFormatted)}</td>
+                                                    <td class="col-sl" style="font-weight:bold;">${displaySl}</td>
+                                                    <td class="col-tong">${finalPriceStr}</td>
+                                                    <td style="text-align:center; text-decoration:none;">${checkHtml}</td>
+                                                </tr>`;
+                                } else {
+                                    catHtml += `<tr id="row-${dayKey}-${catKey}-${index}" class="${rowCssClass}">
+                                                    <td class="col-check">${checkHtml}</td>
+                                                    <td>${title}</td>
+                                                    <td class="col-gia">${formatVND(giaFormatted)}</td>
+                                                    <td class="col-sl" style="font-weight:bold;">${displaySl}</td>
+                                                    <td class="col-tong">${finalPriceStr}</td>
+                                                </tr>`;
+                                }
                             }
                         });
                         catHtml += `</tbody>`;
