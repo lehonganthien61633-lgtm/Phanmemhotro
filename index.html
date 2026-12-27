@@ -229,6 +229,68 @@
         .modal-btns { display: flex; justify-content: space-between; gap: 10px; }
         .btn-confirm { background: #27ae60; color: white; border: none; padding: 12px; border-radius: 6px; flex: 1; cursor: pointer; font-weight: bold;}
         .btn-cancel { background: #e74c3c; color: white; border: none; padding: 12px; border-radius: 6px; flex: 1; cursor: pointer; font-weight: bold;}
+        .modal-wide {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.55); z-index: 1000;
+            display: none; overflow: auto;
+        }
+        .modal-wide-content {
+            background: #fff; margin: 4% auto; padding: 22px;
+            border-radius: 8px; width: 850px; max-width: 95%;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3); box-sizing: border-box;
+        }
+        .modal-close {
+            color: #888; float: right; font-size: 28px; font-weight: bold; cursor: pointer; line-height: 20px;
+        }
+        .modal-close:hover { color: #000; }
+        .modal-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .modal-table th, .modal-table td { border: 1px solid #ccc; padding: 7px; text-align: center; }
+        .modal-table input, .modal-table select {
+            width: 100%; box-sizing: border-box; border: 1px solid #ddd;
+            padding: 5px; font-family: "Times New Roman", Times, serif; font-size: 15px;
+        }
+        .readonly-input {
+            background-color: #e9ecef !important; cursor: not-allowed; color: #555; border: 1px dashed #ccc !important;
+        }
+        .btn-plus-mini {
+            background: #4CAF50; color: #fff; border: none; border-radius: 50%;
+            width: 22px; height: 22px; font-size: 16px; font-weight: bold; cursor: pointer; line-height: 20px; padding: 0;
+        }
+        .btn-add-row {
+            background: #4CAF50; color: #fff; border: none; padding: 8px 14px;
+            cursor: pointer; margin-top: 12px; border-radius: 4px; font-weight: bold; font-family: inherit;
+        }
+        .btn-remove-row {
+            background: #e74c3c; color: #fff; border: none; padding: 5px 9px;
+            cursor: pointer; border-radius: 3px; font-weight: bold;
+        }
+        .btn-select {
+            background: #27ae60; color: #fff; border: none; padding: 5px 10px;
+            cursor: pointer; border-radius: 3px; font-weight: bold; font-family: inherit;
+        }
+        .btn-save-wide {
+            width: 100%; padding: 12px; background: #2c3e50; color: #fff; border: none;
+            cursor: pointer; font-size: 16px; border-radius: 4px; margin-top: 15px;
+            font-family: inherit; font-weight: bold; text-transform: uppercase;
+        }
+        .tp-form-group {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px;
+        }
+        .tp-form-group label { font-weight: bold; flex: 1; text-align: left; }
+        .tp-form-group input, .tp-form-group select {
+            width: 260px; padding: 7px; border: 1px solid #aaa; border-radius: 4px;
+            font-family: inherit; font-size: 15px; box-sizing: border-box;
+        }
+        .fare-chip-btn {
+            padding: 6px 12px; border: 1.5px solid #94a3b8; background: #fff; border-radius: 6px;
+            cursor: pointer; font-family: inherit; font-size: 14px; font-weight: bold; color: #1e293b;
+        }
+        .fare-chip-btn.selected { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+        .btn-direction {
+            padding: 7px 14px; border: none; border-radius: 6px; background: #0ea5e9;
+            color: #fff; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 14px;
+        }
+        .btn-direction.return-mode { background: #e67e22; }
         /* --- KẾT THÚC CHỈNH SỬA MODULE CSS --- */
     </style>
 </head>
@@ -308,31 +370,84 @@
             </div>
         </div>
 
-        <div id="add-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; display: none; justify-content: center; align-items: center;">
-            <div class="modal-content" style="max-height: 90vh; overflow-y: auto;">
-                <h3>THÊM KHOẢN CHI</h3>
-                <label style="text-align: left; display: block; font-size: 14px; color: #34495e; font-weight: bold;">Ngày:</label>
-                <select id="add-day" style="width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ddd; border-radius: 6px; font-size: 16px; background-color: #f1f2f6;"></select>
-                
-                <label style="text-align: left; display: block; font-size: 14px; color: #34495e; font-weight: bold;">Danh mục:</label>
-                <select id="add-cat" style="width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ddd; border-radius: 6px; font-size: 16px;"></select>
-                
-                <label style="text-align: left; display: block; font-size: 14px; color: #34495e; font-weight: bold;">Nội dung:</label>
-                <input type="text" id="add-nd" placeholder="Nhập nội dung...">
-                
-                <label style="text-align: left; display: block; font-size: 14px; color: #34495e; font-weight: bold; margin-top: 10px;">Đối tượng (Tùy chọn):</label>
-                <input type="text" id="add-dt" placeholder="Nhập đối tượng...">
-
-                <label style="text-align: left; display: block; font-size: 14px; color: #34495e; font-weight: bold; margin-top: 10px;">Giá (VNĐ):</label>
-                <input type="text" id="add-price" placeholder="Ví dụ: 10,000" oninput="formatCurrencyInput(this)">
-                
-                <label style="text-align: left; display: block; font-size: 14px; color: #34495e; font-weight: bold; margin-top: 10px;">Số lượng:</label>
-                <input type="number" id="add-sl" value="1" min="1">
-                
-                <div class="modal-btns">
-                    <button class="btn-cancel" onclick="closeAddModal()">Hủy</button>
-                    <button class="btn-confirm" onclick="confirmAddItem()">Thêm mới</button>
+        <div id="add-modal" class="modal-wide" style="z-index: 1000;">
+            <div class="modal-wide-content">
+                <span class="modal-close" onclick="closeAddModal()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Thêm Khoản Chi Hôm Nay</h3>
+                <div style="background:#f8f9fa; padding:10px 14px; border:1px solid #ddd; border-radius:6px; display:flex; gap:15px; flex-wrap:wrap; align-items:center;">
+                    <div>
+                        <label style="font-weight:bold; margin-right:6px;">Ngày:</label>
+                        <select id="add-day" style="padding:6px 10px; font-family:inherit; font-size:15px; border:1px solid #aaa; border-radius:4px; background:#e9ecef;" disabled></select>
+                    </div>
+                    <div>
+                        <label style="font-weight:bold; margin-right:6px;">Danh mục chi:</label>
+                        <select id="add-cat" style="padding:6px 10px; font-family:inherit; font-size:15px; border:1px solid #aaa; border-radius:4px;"></select>
+                    </div>
                 </div>
+                <table class="modal-table">
+                    <thead>
+                        <tr>
+                            <th style="width:5%;">STT</th>
+                            <th style="width:5%;">Mẫu</th>
+                            <th style="width:25%;">Nội dung chi</th>
+                            <th style="width:20%;">Đối tượng chi</th>
+                            <th style="width:15%;">Giá tiền (VNĐ)</th>
+                            <th style="width:10%;">SL</th>
+                            <th style="width:15%;">Thành tiền</th>
+                            <th style="width:5%;">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="add-expense-tbody"></tbody>
+                </table>
+                <button type="button" class="btn-add-row" onclick="addExtraModalRow()">+ Thêm dòng</button>
+                <button type="button" class="btn-save-wide" onclick="confirmAddItem()">Hoàn thành</button>
+            </div>
+        </div>
+
+        <div id="modal-select-sample" class="modal-wide" style="z-index: 1010;">
+            <div class="modal-wide-content">
+                <span class="modal-close" onclick="closeSampleSelectModal()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Chọn Chi Tiêu Mẫu</h3>
+                <table class="modal-table">
+                    <thead>
+                        <tr>
+                            <th style="width:5%;">STT</th>
+                            <th style="width:30%;">Nội dung chi</th>
+                            <th style="width:30%;">Đối tượng chi</th>
+                            <th style="width:20%;">Giá tiền (VNĐ)</th>
+                            <th style="width:15%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modal-select-sample-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="modal-transport-picker" class="modal-wide" style="z-index: 1020;">
+            <div class="modal-wide-content" style="max-width:560px;">
+                <span class="modal-close" onclick="closeTransportPicker()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Chọn Phương Tiện Di Chuyển</h3>
+                <div class="tp-form-group">
+                    <label>Loại phương tiện:</label>
+                    <select id="tp-type" onchange="renderTransportPickerFields()">
+                        <option value="bus">Bus</option>
+                        <option value="metro">METRO</option>
+                        <option value="train">Train (Tàu hỏa)</option>
+                        <option value="airline">Airline (Máy bay)</option>
+                        <option value="khac">Khác (Chọn mẫu / Nhập tay)</option>
+                    </select>
+                </div>
+                <div id="tp-fields-container" style="margin-top:12px;"></div>
+                <button type="button" class="btn-save-wide" style="background:#2980b9;" onclick="applyTransportPicker()">Áp dụng vào dòng chi</button>
+            </div>
+        </div>
+
+        <div id="modal-promo-select" class="modal-wide" style="z-index: 1030;">
+            <div class="modal-wide-content" style="max-width:480px;">
+                <span class="modal-close" onclick="closePromoSelectModal()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">🎁 Chọn Chương Trình Ưu Đãi</h3>
+                <div id="promo-select-list" style="max-height:280px; overflow-y:auto;"></div>
+                <button type="button" class="btn-save-wide" style="background:#64748b;" onclick="closePromoSelectModal()">Không áp dụng ưu đãi</button>
             </div>
         </div>
 
@@ -534,63 +649,492 @@
             }
         }
 
-        // --- CÁC HÀM XỬ LÝ THÊM KHOẢN CHI (MỚI) ---
+        // --- CÁC HÀM XỬ LÝ THÊM KHOẢN CHI (GIỐNG KẾ HOẠCH CHI TIÊU) ---
+        let targetRowForSample = null;
+        let targetRowForTransport = null;
+        let tpBusDirection = 'go';
+        let tpBusSelectedFare = '';
+        let pendingPromoRow = null;
+        let pendingPromoBase = { price: 0, dt: '' };
+
+        function getSampleList() {
+            return (userDataCache && Array.isArray(userDataCache.sampleExpenses)) ? userDataCache.sampleExpenses : [];
+        }
+        function getTransportData() {
+            let td = (userDataCache && userDataCache.transportData) ? userDataCache.transportData : {};
+            return Object.assign({ buses: [], busFares: [], metros: [], trains: [], trainStations: [], airlines: [], airports: [], promos: [] }, td);
+        }
+        function formatToInputDate(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
         function openAddModal() {
             let daySel = document.getElementById('add-day');
             let catSel = document.getElementById('add-cat');
-            
-            // CHỈ HIỂN THỊ VÀ KHÓA VÀO NGÀY HIỆN TẠI
+
             let currentDay = getCurrentDayKey();
             let dayNameStr = daysName[daysArr.indexOf(currentDay)];
             daySel.innerHTML = `<option value="${currentDay}">${dayNameStr} (Hôm nay)</option>`;
-            daySel.disabled = true; // Khóa dropdown, không cho đổi ngày khác
+            daySel.disabled = true;
 
             if (catSel.options.length === 0) {
                 catsArr.forEach((c, i) => catSel.add(new Option(catsName[i], c)));
             }
-            document.getElementById('add-nd').value = '';
-            document.getElementById('add-dt').value = '';
-            document.getElementById('add-price').value = '';
-            document.getElementById('add-sl').value = '1';
-            
-            document.getElementById('add-modal').style.display = 'flex';
+
+            let tbody = document.getElementById('add-expense-tbody');
+            tbody.innerHTML = '';
+            addExtraModalRow();
+            document.getElementById('add-modal').style.display = 'block';
         }
 
         function closeAddModal() { document.getElementById('add-modal').style.display = 'none'; }
 
+        function addExtraModalRow() {
+            let tbody = document.getElementById('add-expense-tbody');
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="stt-cell-add"></td>
+                <td><button type="button" class="btn-plus-mini" onclick="openSampleOrTransport(this)">+</button></td>
+                <td><input type="text" class="inp-nd" placeholder="Nội dung"></td>
+                <td><input type="text" class="inp-dt" placeholder="Đối tượng"></td>
+                <td><input type="text" class="inp-gia" placeholder="Bắt buộc"></td>
+                <td><input type="number" min="1" class="inp-sl" value="1"></td>
+                <td class="cell-thanh-tien" style="font-weight:bold;">0 đ</td>
+                <td><button type="button" class="btn-remove-row" onclick="removeExtraModalRow(this)">X</button></td>
+            `;
+            tbody.appendChild(tr);
+
+            tr.querySelector('.inp-gia').addEventListener('input', function() { formatCurrencyInput(this); calcAddRowTotal(tr); });
+            tr.querySelector('.inp-sl').addEventListener('input', function() {
+                this.value = this.value.replace(/[^0-9]/g, '');
+                if (this.value.startsWith('0')) this.value = this.value.replace(/^0+/, '');
+                calcAddRowTotal(tr);
+            });
+            tr.setAttribute('data-total', 0);
+            updateAddModalSTT();
+        }
+
+        function removeExtraModalRow(btn) { btn.closest('tr').remove(); updateAddModalSTT(); }
+        function updateAddModalSTT() {
+            document.querySelectorAll('#add-expense-tbody tr').forEach((r, i) => r.querySelector('.stt-cell-add').innerText = i + 1);
+        }
+        function calcAddRowTotal(tr) {
+            let gia = parseFloat(tr.querySelector('.inp-gia').value.replace(/,/g, '')) || 0;
+            let sl = parseFloat(tr.querySelector('.inp-sl').value) || 0;
+            let total = gia * sl;
+            tr.querySelector('.cell-thanh-tien').innerText = formatVND(total);
+            tr.setAttribute('data-total', total);
+        }
+
+        function openSampleOrTransport(btn) {
+            let activeCat = document.getElementById('add-cat').value;
+            if (activeCat === 'dichuyen') {
+                targetRowForTransport = btn.closest('tr');
+                document.getElementById('tp-type').value = 'bus';
+                renderTransportPickerFields();
+                document.getElementById('modal-transport-picker').style.display = 'block';
+            } else {
+                openSampleForThisRow(btn);
+            }
+        }
+
+        function openSampleForThisRow(btn) {
+            targetRowForSample = btn.closest('tr');
+            let activeCat = document.getElementById('add-cat').value;
+            let tbody = document.getElementById('modal-select-sample-tbody');
+            tbody.innerHTML = '';
+
+            let samples = getSampleList();
+            let valid = [];
+            samples.forEach((item, index) => {
+                let allowed = item.allowedCats || catsArr;
+                if (allowed.includes(activeCat)) valid.push({ item, index });
+            });
+
+            if (valid.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:red; font-style:italic;">Không có mẫu nào cho danh mục này.</td></tr>';
+            } else {
+                valid.forEach((obj, i) => {
+                    let it = obj.item;
+                    let tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${i + 1}</td>
+                        <td><input type="text" value="${it.nd || ''}" class="readonly-input" readonly></td>
+                        <td><input type="text" value="${it.dt || ''}" class="readonly-input" readonly></td>
+                        <td><input type="text" value="${it.gia || ''}" class="readonly-input" readonly></td>
+                        <td><button type="button" class="btn-select" onclick="applySampleToRow(${obj.index})">Chọn</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            document.getElementById('modal-select-sample').style.display = 'block';
+        }
+
+        function closeSampleSelectModal() { document.getElementById('modal-select-sample').style.display = 'none'; }
+
+        function applySampleToRow(index) {
+            let item = getSampleList()[index];
+            if (!item || !targetRowForSample) return closeSampleSelectModal();
+            let r = targetRowForSample;
+            let isGiaEmpty = (!item.gia || item.gia.trim() === '');
+
+            r.querySelector('.inp-nd').value = item.nd || '';
+            r.querySelector('.inp-nd').setAttribute('readonly', true);
+            r.querySelector('.inp-nd').classList.add('readonly-input');
+
+            r.querySelector('.inp-dt').value = item.dt || '';
+            r.querySelector('.inp-dt').setAttribute('readonly', true);
+            r.querySelector('.inp-dt').classList.add('readonly-input');
+
+            let giaInp = r.querySelector('.inp-gia');
+            giaInp.value = item.gia || '';
+            if (!isGiaEmpty) {
+                giaInp.setAttribute('readonly', true);
+                giaInp.classList.add('readonly-input');
+            } else {
+                giaInp.removeAttribute('readonly');
+                giaInp.classList.remove('readonly-input');
+            }
+            r.querySelector('.inp-sl').value = 1;
+            calcAddRowTotal(r);
+            targetRowForSample = null;
+            closeSampleSelectModal();
+        }
+
+        function closeTransportPicker() { document.getElementById('modal-transport-picker').style.display = 'none'; }
+
+        function getActiveMetroPass(metro, dateStr) {
+            if (!metro || !Array.isArray(metro.activePasses) || !dateStr) return null;
+            return metro.activePasses.find(ap => dateStr >= ap.startDate && dateStr <= ap.endDate) || null;
+        }
+
+        function renderTransportPickerFields() {
+            const td = getTransportData();
+            const type = document.getElementById('tp-type').value;
+            const box = document.getElementById('tp-fields-container');
+
+            if (type === 'bus') {
+                tpBusDirection = 'go';
+                tpBusSelectedFare = '';
+                const opts = (td.buses || []).map((b, i) => `<option value="${i}">${b.route} | ${b.operator}</option>`).join('');
+                box.innerHTML = `
+                    <div class="tp-form-group"><label>Chọn tuyến Bus:</label>
+                        <select id="tp-bus-idx" onchange="updateBusPickerInfo()">${opts || '<option value="">-- Chưa có tuyến Bus --</option>'}</select>
+                    </div>
+                    <div class="tp-form-group"><label>Chiều di chuyển:</label>
+                        <button type="button" id="tp-bus-dir-btn" class="btn-direction" onclick="toggleBusDirection()">🚌 Chuyến đi</button>
+                    </div>
+                    <div class="tp-form-group"><label>Bến đầu:</label><input type="text" id="tp-bus-start" readonly class="readonly-input"></div>
+                    <div class="tp-form-group"><label>Bến cuối:</label><input type="text" id="tp-bus-end" readonly class="readonly-input"></div>
+                    <div style="margin-top:8px;">
+                        <label style="font-weight:bold; display:block; margin-bottom:6px;">Chọn mệnh giá vé:</label>
+                        <div id="tp-bus-fares-box" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                    </div>`;
+                updateBusPickerInfo();
+            } else if (type === 'metro') {
+                const opts = (td.metros || []).map((m, i) => `<option value="${i}">${m.route} | ${m.operator}</option>`).join('');
+                box.innerHTML = `
+                    <div class="tp-form-group"><label>Tuyến METRO:</label>
+                        <select id="tp-metro-idx" onchange="updateMetroPickerStations()">${opts || '<option value="">-- Chưa có tuyến METRO --</option>'}</select>
+                    </div>
+                    <div class="tp-form-group"><label>Ga đi:</label><select id="tp-metro-from" onchange="updateMetroPickerFare()"></select></div>
+                    <div class="tp-form-group"><label>Ga đến:</label><select id="tp-metro-to" onchange="updateMetroPickerFare()"></select></div>
+                    <div class="tp-form-group"><label>Giá vé tra cứu:</label><input type="text" id="tp-metro-fare" readonly class="readonly-input" value="0"></div>`;
+                updateMetroPickerStations();
+            } else if (type === 'train') {
+                const stOpts = (td.trainStations || []).map((s, i) => `<option value="${i}">${s.name} (${s.code || s.province})</option>`).join('');
+                const trOpts = (td.trains || []).map((t, i) => `<option value="${i}">${t.code} | ${t.operator}</option>`).join('');
+                box.innerHTML = `
+                    <div class="tp-form-group"><label>Ga đi:</label><select id="tp-train-from">${stOpts}</select></div>
+                    <div class="tp-form-group"><label>Ga đến:</label><select id="tp-train-to">${stOpts}</select></div>
+                    <div class="tp-form-group"><label>Đoàn tàu:</label><select id="tp-train-idx">${trOpts}</select></div>`;
+            } else if (type === 'airline') {
+                const apOpts = (td.airports || []).map((a, i) => `<option value="${i}">${a.name} (${a.code}) - ${a.country}</option>`).join('');
+                const opOpts = (td.airlines || []).map((a, i) => `<option value="${i}">${a.operator}</option>`).join('');
+                box.innerHTML = `
+                    <div class="tp-form-group"><label>Sân bay đi:</label><select id="tp-air-from">${apOpts}</select></div>
+                    <div class="tp-form-group"><label>Sân bay đến:</label><select id="tp-air-to">${apOpts}</select></div>
+                    <div class="tp-form-group"><label>Đơn vị vận hành:</label><select id="tp-air-op">${opOpts}</select></div>`;
+            } else {
+                box.innerHTML = `<p style="text-align:center; color:#555; font-style:italic;">Bấm "Áp dụng" để mở danh sách Chi tiêu mẫu.</p>`;
+            }
+        }
+
+        function updateBusPickerInfo() {
+            const td = getTransportData();
+            const idx = document.getElementById('tp-bus-idx')?.value;
+            const b = (td.buses || [])[idx];
+            const sEl = document.getElementById('tp-bus-start');
+            const eEl = document.getElementById('tp-bus-end');
+            const fBox = document.getElementById('tp-bus-fares-box');
+            tpBusDirection = 'go';
+            tpBusSelectedFare = '';
+            const dirBtn = document.getElementById('tp-bus-dir-btn');
+            if (dirBtn) { dirBtn.innerText = '🚌 Chuyến đi'; dirBtn.classList.remove('return-mode'); }
+
+            if (!b) {
+                if (sEl) sEl.value = '';
+                if (eEl) eEl.value = '';
+                if (fBox) fBox.innerHTML = '<span style="color:#888; font-style:italic; font-size:13px;">Chưa có tuyến Bus.</span>';
+                return;
+            }
+            if (sEl) sEl.value = b.start || '';
+            if (eEl) eEl.value = b.end || '';
+
+            const selectedIds = Array.isArray(b.fareIds) ? b.fareIds : [];
+            const fares = selectedIds.map(id => (td.busFares || []).find(f => f.id === id)).filter(f => f && f.price);
+            if (fares.length === 0) {
+                fBox.innerHTML = '<span style="color:#888; font-style:italic; font-size:13px;">Tuyến này chưa có mệnh giá vé.</span>';
+            } else {
+                fBox.innerHTML = fares.map((f, i) => `<button type="button" class="fare-chip-btn ${i === 0 ? 'selected' : ''}" onclick="selectBusFare(this, '${f.price}')">${f.type ? f.type + ': ' : ''}${f.price} đ</button>`).join('');
+                tpBusSelectedFare = fares[0].price;
+            }
+        }
+
+        function toggleBusDirection() {
+            const sEl = document.getElementById('tp-bus-start');
+            const eEl = document.getElementById('tp-bus-end');
+            const btn = document.getElementById('tp-bus-dir-btn');
+            if (!sEl || !eEl || !btn) return;
+            const tmp = sEl.value; sEl.value = eEl.value; eEl.value = tmp;
+            if (tpBusDirection === 'go') {
+                tpBusDirection = 'return'; btn.innerText = '🚌 Chuyến về'; btn.classList.add('return-mode');
+            } else {
+                tpBusDirection = 'go'; btn.innerText = '🚌 Chuyến đi'; btn.classList.remove('return-mode');
+            }
+        }
+
+        function selectBusFare(btn, formattedFare) {
+            document.querySelectorAll('#tp-bus-fares-box .fare-chip-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            tpBusSelectedFare = formattedFare;
+        }
+
+        function updateMetroPickerStations() {
+            const td = getTransportData();
+            const idx = document.getElementById('tp-metro-idx')?.value;
+            const m = (td.metros || [])[idx];
+            const opts = (m?.stations || []).map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('tp-metro-from').innerHTML = opts;
+            document.getElementById('tp-metro-to').innerHTML = opts;
+            updateMetroPickerFare();
+        }
+
+        function updateMetroPickerFare() {
+            const td = getTransportData();
+            const m = (td.metros || [])[document.getElementById('tp-metro-idx')?.value];
+            const f = document.getElementById('tp-metro-from')?.value;
+            const t = document.getElementById('tp-metro-to')?.value;
+            const out = document.getElementById('tp-metro-fare');
+            if (!out) return;
+
+            const activePass = getActiveMetroPass(m, formatToInputDate(getGMT7Date()));
+            if (activePass) {
+                const expVN = activePass.endDate.split('-').reverse().join('/');
+                out.value = `0 đ (${activePass.passName} - HSD: ${expVN})`;
+                return;
+            }
+            const rawUnit = (m && m.fares && f && t && f !== t) ? (m.fares[`${f}__${t}`] || m.fares[`${t}__${f}`] || '') : '';
+            const numUnit = parseFloat(String(rawUnit).replace(/,/g, ''));
+            out.value = (!isNaN(numUnit) && numUnit > 0) ? (numUnit * 1000).toLocaleString('en-US') + ' đ' : 'Chưa có giá';
+        }
+
+        function calcPromoDiscount(pr, price) {
+            const minS = parseFloat(String(pr.minSpend || '0').replace(/,/g, '')) || 0;
+            if (price < minS) return 0;
+            if (pr.type === 'percent') {
+                let d = Math.round(price * (parseFloat(pr.value) || 0) / 100);
+                const maxD = parseFloat(String(pr.maxDiscount || '0').replace(/,/g, '')) || 0;
+                if (maxD > 0 && d > maxD) d = maxD;
+                return d;
+            }
+            return parseFloat(String(pr.value || '0').replace(/,/g, '')) || 0;
+        }
+
+        function isPromoMatchBus(pr, busRoute) {
+            if (!pr.busMgmtId) return true;
+            const td = getTransportData();
+            const b = (td.buses || []).find(x => x.route === busRoute);
+            if (!b) return false;
+            if (!b.isInterProv) return b.mgmt1 === pr.busMgmtId;
+            if (!pr.busInterProv) return false;
+            if (b.mgmt1 !== pr.busMgmtId && b.mgmt2 !== pr.busMgmtId) return false;
+            const mode = pr.busInterMode || 'all';
+            if (mode === 'all') return true;
+            if (mode === 'partner') return b.mgmt1 === pr.busPartnerMgmtId || b.mgmt2 === pr.busPartnerMgmtId;
+            if (mode === 'specific') return Array.isArray(pr.busInterRoutes) && pr.busInterRoutes.includes(b.route);
+            return false;
+        }
+
+        function getEligiblePromosList(typeKey, price, dateISO, busRoute = '') {
+            const td = getTransportData();
+            const typeMap = { bus: 'Bus', metro: 'METRO', train: 'Train', airline: 'Airline' };
+            const tName = typeMap[typeKey] || '';
+            return (td.promos || []).filter(pr => {
+                if (pr.startDate && dateISO < pr.startDate) return false;
+                if (pr.expiry && dateISO > pr.expiry) return false;
+                const tgs = Array.isArray(pr.targets) ? pr.targets : [];
+                if (tgs.length > 0 && !tgs.includes(tName)) return false;
+                if (typeKey === 'bus' && !isPromoMatchBus(pr, busRoute)) return false;
+                return calcPromoDiscount(pr, price) > 0;
+            }).sort((a, b) => calcPromoDiscount(b, price) - calcPromoDiscount(a, price));
+        }
+
+        function applyTransportPicker() {
+            if (!targetRowForTransport) return;
+            const td = getTransportData();
+            const type = document.getElementById('tp-type').value;
+            const r = targetRowForTransport;
+
+            if (type === 'khac') {
+                closeTransportPicker();
+                const fakeBtn = r.querySelector('.btn-plus-mini');
+                if (fakeBtn) openSampleForThisRow(fakeBtn);
+                return;
+            }
+
+            let nd = '', dt = '', gia = '', lockGia = false, busRoute = '';
+            const todayISO = formatToInputDate(getGMT7Date());
+
+            if (type === 'bus') {
+                const b = td.buses[document.getElementById('tp-bus-idx').value];
+                if (!b) return alert('Vui lòng chọn tuyến Bus!');
+                nd = `${document.getElementById('tp-bus-start').value} - ${document.getElementById('tp-bus-end').value}`;
+                dt = `${b.route} | ${b.operator}`;
+                gia = tpBusSelectedFare;
+                busRoute = b.route || '';
+            } else if (type === 'metro') {
+                const m = td.metros[document.getElementById('tp-metro-idx').value];
+                const f = document.getElementById('tp-metro-from').value;
+                const t = document.getElementById('tp-metro-to').value;
+                if (!m || !f || !t || f === t) return alert('Vui lòng chọn Tuyến METRO và 2 ga khác nhau!');
+                const activePass = getActiveMetroPass(m, todayISO);
+                if (activePass) {
+                    nd = `${f} - ${t}`; dt = `${m.route} | ${activePass.passName}`; gia = '0'; lockGia = true;
+                } else {
+                    const rawUnit = (m.fares && (m.fares[`${f}__${t}`] || m.fares[`${t}__${f}`])) || '';
+                    const numUnit = parseFloat(String(rawUnit).replace(/,/g, ''));
+                    if (isNaN(numUnit) || numUnit <= 0) return alert('Chặng METRO này chưa có giá vé!');
+                    nd = `${f} - ${t}`; dt = `${m.route} | ${m.operator}`; gia = (numUnit * 1000).toLocaleString('en-US'); lockGia = true;
+                }
+            } else if (type === 'train') {
+                const stF = td.trainStations[document.getElementById('tp-train-from').value];
+                const stT = td.trainStations[document.getElementById('tp-train-to').value];
+                const tr = td.trains[document.getElementById('tp-train-idx').value];
+                if (!stF || !stT || !tr) return alert('Vui lòng chọn đầy đủ Ga đi, Ga đến và Đoàn tàu!');
+                nd = `${stF.name} - ${stT.name}`; dt = `${tr.code} | ${tr.operator}`;
+            } else if (type === 'airline') {
+                const apF = td.airports[document.getElementById('tp-air-from').value];
+                const apT = td.airports[document.getElementById('tp-air-to').value];
+                const op = td.airlines[document.getElementById('tp-air-op').value];
+                if (!apF || !apT || !op) return alert('Vui lòng chọn đầy đủ Sân bay đi, Sân bay đến và Hãng bay!');
+                nd = `${apF.name} (${apF.code}) - ${apT.name} (${apT.code})`; dt = op.operator;
+            }
+
+            const ndInp = r.querySelector('.inp-nd');
+            const dtInp = r.querySelector('.inp-dt');
+            const giaInp = r.querySelector('.inp-gia');
+            ndInp.value = nd; dtInp.value = dt;
+            ndInp.setAttribute('readonly', true); ndInp.classList.add('readonly-input');
+            dtInp.setAttribute('readonly', true); dtInp.classList.add('readonly-input');
+
+            if (gia) giaInp.value = gia;
+            if (lockGia || gia) {
+                giaInp.setAttribute('readonly', true); giaInp.classList.add('readonly-input');
+            } else {
+                giaInp.removeAttribute('readonly'); giaInp.classList.remove('readonly-input');
+            }
+
+            const basePrice = parseFloat(String(giaInp.value || '0').replace(/,/g, '')) || 0;
+            const eligible = getEligiblePromosList(type, basePrice, todayISO, busRoute);
+            const autoPromo = eligible.find(pr => pr.autoApply);
+
+            if (autoPromo) {
+                const finalP = Math.max(0, basePrice - calcPromoDiscount(autoPromo, basePrice));
+                giaInp.value = finalP.toLocaleString('en-US');
+                dtInp.value = `${dt} [Ưu đãi: ${autoPromo.source}]`;
+                calcAddRowTotal(r);
+                closeTransportPicker();
+            } else {
+                calcAddRowTotal(r);
+                closeTransportPicker();
+                if (eligible.length > 0) openPromoSelectModal(r, eligible, basePrice, dt);
+            }
+        }
+
+        function openPromoSelectModal(row, list, basePrice, baseDt) {
+            pendingPromoRow = row;
+            pendingPromoBase = { price: basePrice, dt: baseDt };
+            document.getElementById('promo-select-list').innerHTML = list.map(pr => {
+                const disc = calcPromoDiscount(pr, basePrice);
+                return `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px dashed #cbd5e1;">
+                    <div><b>${pr.source}</b><br><span style="color:#dc2626; font-size:13px;">Giảm: -${disc.toLocaleString('en-US')} đ</span></div>
+                    <button type="button" class="btn-select" onclick="applyManualPromoChoice('${pr.id}')">Áp dụng</button>
+                </div>`;
+            }).join('');
+            document.getElementById('modal-promo-select').style.display = 'block';
+        }
+
+        function closePromoSelectModal() {
+            document.getElementById('modal-promo-select').style.display = 'none';
+            pendingPromoRow = null;
+        }
+
+        function applyManualPromoChoice(promoId) {
+            if (!pendingPromoRow) return;
+            const pr = (getTransportData().promos || []).find(x => x.id === promoId);
+            if (!pr) return closePromoSelectModal();
+            const finalP = Math.max(0, pendingPromoBase.price - calcPromoDiscount(pr, pendingPromoBase.price));
+            pendingPromoRow.querySelector('.inp-gia').value = finalP.toLocaleString('en-US');
+            pendingPromoRow.querySelector('.inp-dt').value = `${pendingPromoBase.dt} [Ưu đãi: ${pr.source}]`;
+            calcAddRowTotal(pendingPromoRow);
+            closePromoSelectModal();
+        }
+
         function confirmAddItem() {
             let day = document.getElementById('add-day').value;
             let cat = document.getElementById('add-cat').value;
-            let nd = document.getElementById('add-nd').value.trim();
-            let dt = document.getElementById('add-dt').value.trim();
-            
-            // Xóa dấu phẩy để biến thành số chuẩn trước khi tính toán/lưu trữ
-            let priceStr = document.getElementById('add-price').value.replace(/,/g, '');
-            let price = Number(priceStr || 0);
-            let sl = parseInt(document.getElementById('add-sl').value || 1);
+            let itemsToAdd = [];
+            let hasError = false;
 
-            if(!nd || price <= 0) return alert("Vui lòng nhập Nội dung và Giá hợp lệ!");
+            document.querySelectorAll('#add-expense-tbody tr').forEach(row => {
+                let nd = row.querySelector('.inp-nd').value.trim();
+                let dt = row.querySelector('.inp-dt').value.trim();
+                let giaStr = row.querySelector('.inp-gia').value.trim();
+                let price = Number(giaStr.replace(/,/g, '') || 0);
+                let sl = parseInt(row.querySelector('.inp-sl').value || 0);
 
-            let total = price * sl;
+                let hasContent = (nd !== '' || dt !== '' || giaStr !== '');
+                if (hasContent && (giaStr === '' || price < 0 || sl <= 0)) hasError = true;
+                if (hasContent && giaStr !== '' && price >= 0 && sl > 0) {
+                    itemsToAdd.push({ nd, dt, price, sl, total: price * sl });
+                }
+            });
+
+            if (hasError || itemsToAdd.length === 0) return alert("Vui lòng nhập đầy đủ Nội dung, Giá (>= 0) và SL (> 0)!");
+
             let plannedLen = (weekData && weekData[day] && weekData[day][cat]) ? weekData[day][cat].length : 0;
             let nextIndex = plannedLen;
             if (trackingData[day] && trackingData[day][cat]) {
-                let maxKey = Math.max(...Object.keys(trackingData[day][cat]).map(Number));
-                if (maxKey >= nextIndex) nextIndex = maxKey + 1;
+                let keys = Object.keys(trackingData[day][cat]).map(Number).filter(n => !isNaN(n));
+                if (keys.length > 0 && Math.max(...keys) >= nextIndex) nextIndex = Math.max(...keys) + 1;
             }
-
-            let newItem = {
-                isExtra: true, nd: nd, dt: dt, gia: price.toString(), sl: sl, total: total,
-                count: 0, done: false, history: [], orig: { nd: nd, dt: dt }
-            };
 
             if (!trackingData[day]) trackingData[day] = {};
             if (!trackingData[day][cat]) trackingData[day][cat] = {};
-            
-            trackingData[day][cat][nextIndex] = newItem;
-            saveStatusToDB(day, cat, nextIndex, newItem);
-            
-            closeAddModal(); renderData();
+
+            itemsToAdd.forEach(it => {
+                let newItem = {
+                    isExtra: true, nd: it.nd, dt: it.dt, gia: it.price.toString(), sl: it.sl, total: it.total,
+                    count: 0, done: false, history: [], orig: { nd: it.nd, dt: it.dt }
+                };
+                trackingData[day][cat][nextIndex] = newItem;
+                saveStatusToDB(day, cat, nextIndex, newItem);
+                nextIndex++;
+            });
+
+            closeAddModal();
+            renderData();
         }
 
         function deleteExtraItem(day, cat, index) {
