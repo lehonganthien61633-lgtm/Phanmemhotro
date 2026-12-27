@@ -946,8 +946,9 @@
 
                                 if (currentViewMode === 'pending') {
                                     let remainingSl = totalSl - count;
+                                    let remainingTotal = Number(giaFormatted) * remainingSl;
                                     displaySl = `<span style="color:#e74c3c;">${remainingSl}</span>`;
-                                    finalPriceStr = formatVND(item.total);
+                                    finalPriceStr = formatVND(remainingTotal);
                                     checkHtml = `<input type="checkbox" class="done-check" onclick="openConfirmModal('${dayKey}', '${catKey}', '${index}', '${safeNd}', '${safeDt}', '${giaFormatted}', ${totalSl}, this)">`;
                                     
                                     if (item.isExtra) {
