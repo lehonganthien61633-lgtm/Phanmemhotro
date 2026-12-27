@@ -689,28 +689,51 @@
         }
 
         function undoCheck(day, cat, index, checkboxEl) {
-            if (!confirm("Bạn có muốn hoàn tác (bỏ tích) khoản chi này?")) {
-                if (checkboxEl) checkboxEl.checked = true;
-                return;
-            }
-            if (trackingData[day] && trackingData[day][cat]) {
-                let currentData = trackingData[day][cat][index];
-                if (currentData === true) {
-                    trackingData[day][cat][index] = null;
-                    currentData = null;
-                } else if (typeof currentData === 'object' && currentData !== null) {
-                    if (!Array.isArray(currentData.history)) currentData.history = [];
-                    currentData.count = Math.max(0, (currentData.count || 0) - 1);
-                    currentData.history.pop();
-                    currentData.done = false;
-                    if (currentData.count === 0 && !currentData.isExtra) {
-                        trackingData[day][cat][index] = null;
-                        currentData = null;
+            if (!trackingData[day] || !trackingData[day][cat]) return;
+            let currentData = trackingData[day][cat][index];
+
+            if (currentData === true) {
+                if (!confirm("Bạn có muốn hoàn tác (bỏ tích) khoản chi này?")) {
+                    if (checkboxEl) checkboxEl.checked = true;
+                    return;
+                }
+                trackingData[day][cat][index] = null;
+                currentData = null;
+            } else if (typeof currentData === 'object' && currentData !== null) {
+                if (!Array.isArray(currentData.history)) currentData.history = [];
+                let maxUndo = currentData.count || 1;
+                let undoQty = 1;
+
+                if (maxUndo > 1) {
+                    let input = prompt(`Khoản này đã chi ${maxUndo} lần. Nhập số lượng muốn hoàn tác (từ 1 đến ${maxUndo}):`, maxUndo);
+                    if (input === null) {
+                        if (checkboxEl) checkboxEl.checked = true;
+                        return;
+                    }
+                    undoQty = parseInt(input, 10);
+                    if (isNaN(undoQty) || undoQty < 1 || undoQty > maxUndo) {
+                        alert(`Vui lòng nhập số từ 1 đến ${maxUndo}!`);
+                        if (checkboxEl) checkboxEl.checked = true;
+                        return;
+                    }
+                } else {
+                    if (!confirm("Bạn có muốn hoàn tác (bỏ tích) khoản chi này?")) {
+                        if (checkboxEl) checkboxEl.checked = true;
+                        return;
                     }
                 }
-                saveStatusToDB(day, cat, index, currentData);
-                renderData();
+
+                currentData.count = Math.max(0, maxUndo - undoQty);
+                for (let i = 0; i < undoQty; i++) currentData.history.pop();
+                currentData.done = false;
+
+                if (currentData.count === 0 && !currentData.isExtra) {
+                    trackingData[day][cat][index] = null;
+                    currentData = null;
+                }
             }
+            saveStatusToDB(day, cat, index, currentData);
+            renderData();
         }
 
         let pendingSaves = {};
