@@ -1079,6 +1079,38 @@
                 setStatus("");
             } catch (err) { setStatus("Lỗi đồng bộ", "red"); }
         }
+        // Tự động đồng bộ dữ liệu từ Kế hoạch & Tracking mỗi 5 giây (không cần F5)
+        let lastSyncHash = "";
+        setInterval(async () => {
+            if (!currentUserPhone || !currentWeekKey) return;
+            if (Object.keys(pendingSaves || {}).length > 0) return;
+            try {
+                const [resKH, resTR] = await Promise.all([
+                    fetch(`${READ_API_BASE}${currentUserPhone}.json`, { cache: "no-store" }),
+                    fetch(`${WRITE_API_BASE}${currentUserPhone}/${currentWeekKey}.json`, { cache: "no-store" })
+                ]);
+                const newKH = await resKH.json();
+                const newTR = (await resTR.json()) || {};
+                if (!newKH) return;
+
+                const newHash = JSON.stringify({
+                    exp: newKH.allWeeksData?.[currentWeekKey]?.expenses || {},
+                    td: newKH.transportData || {},
+                    sp: newKH.sampleExpenses || [],
+                    tr: newTR
+                });
+                if (newHash !== lastSyncHash) {
+                    lastSyncHash = newHash;
+                    userDataCache = newKH;
+                    weekData = (newKH.allWeeksData && newKH.allWeeksData[currentWeekKey] && newKH.allWeeksData[currentWeekKey].expenses) || {};
+                    trackingData = newTR;
+                    renderData();
+                    if (document.getElementById('modal-transport-mgr')?.style.display === 'block') {
+                        renderTransportManager();
+                    }
+                }
+            } catch (e) {}
+        }, 5000);
 
         // --- BẮT ĐẦU CHỈNH SỬA MODULE JAVASCRIPT ---
         // Logic UI (Tab & Modal)
@@ -2307,21 +2339,66 @@
             const m = td.metros[currentMetroEditIdx];
             const idx = parseInt(document.getElementById('buy-pass-sel')?.value) || 0;
             const p = m?.passes?.[idx];
-            const startStr = formatToInputDate(getGMT7Date());
+            const now = getGMT7Date();
+            const startStr = formatToInputDate(now);
             if (!p) return;
 
             const cost = getBuyPassCost();
+            const passId = 'ap_' + Date.now();
+            const purchasedAt = Date.now();
+
             if (!Array.isArray(m.activePasses)) m.activePasses = [];
             m.activePasses.push({
-                id: 'ap_' + Date.now(), passName: p.name || 'Vé kỳ hạn', priority: p.target || 'Thường',
-                qty: 1, price: p.price || '0', costAmount: cost, startDate: startStr,
+                id: passId,
+                passName: p.name || 'Vé kỳ hạn',
+                priority: p.target || 'Thường',
+                qty: 1,
+                price: p.price || '0',
+                costAmount: cost,
+                startDate: startStr,
                 endDate: calcPassEndDate(startStr, p.unit, p.duration),
-                fundingSource: 'week', fundName: '', storageName: ''
+                fundingSource: 'week',
+                fundName: '',
+                storageName: '',
+                purchasedAt: purchasedAt,
+                fromSupport: true,
+                syncedToPlan: false
             });
+
+            // 1. Mặc định ghi khoản mua vé vào Lịch sử (mục Khác của hôm nay)
+            const todayKey = getCurrentDayKey();
+            let plannedLen = (weekData && weekData[todayKey] && weekData[todayKey]['khac']) ? weekData[todayKey]['khac'].length : 0;
+            let nextIndex = plannedLen;
+            if (trackingData[todayKey] && trackingData[todayKey]['khac']) {
+                let keys = Object.keys(trackingData[todayKey]['khac']).map(Number).filter(n => !isNaN(n));
+                if (keys.length > 0 && Math.max(...keys) >= nextIndex) nextIndex = Math.max(...keys) + 1;
+            }
+            if (!trackingData[todayKey]) trackingData[todayKey] = {};
+            if (!trackingData[todayKey]['khac']) trackingData[todayKey]['khac'] = {};
+
+            const purchaseItem = {
+                isExtra: true,
+                isMetroPassPurchase: true,
+                metroPassId: passId,
+                nd: `Mua ${p.name || 'Vé METRO'} (${p.target || 'Thường'})`,
+                dt: `${m.route} | ${m.operator}`,
+                gia: cost.toString(),
+                sl: 1,
+                total: cost,
+                count: 1,
+                done: true,
+                history: [cost.toString()],
+                orig: { nd: `Mua ${p.name || 'Vé METRO'} (${p.target || 'Thường'})`, dt: `${m.route} | ${m.operator}` }
+            };
+            trackingData[todayKey]['khac'][nextIndex] = purchaseItem;
+            saveStatusToDB(todayKey, 'khac', nextIndex, purchaseItem);
+
+            // 2. Đồng bộ thông tin vé sang Kế hoạch (chưa sửa bảng chi bên Kế hoạch)
             closeBuyMetroPass();
             renderMetroPassesUI();
+            renderData();
             await syncKeHoachMaster({ transportData: td });
-            alert(`✅ Đã mua ${p.name} (Nguồn: Chi tiêu tuần) và đồng bộ sang Kế Hoạch!`);
+            alert(`✅ Đã mua ${p.name} (đã ghi vào Lịch sử). Các chuyến METRO chưa chi từ thời điểm này sẽ tự động tính 0 đ!`);
         }
 
         async function removeActiveMetroPass(idx) {
@@ -2669,6 +2746,17 @@
                             }
 
                             let giaFormatted = item.gia ? item.gia.toString().replace(/,/g, '') : 0;
+                            // Nếu là chuyến METRO chưa chi xong và đã có vé METRO còn HSD (mua trước khi chi) -> chỉnh giá về 0 bên Hỗ trợ
+                            if (catKey === 'dichuyen' && currentViewMode === 'pending' && !item.isMetroPassPurchase) {
+                                const tdNow = getTransportData();
+                                const todayISO = formatToInputDate(getGMT7Date());
+                                const matchedMetro = (tdNow.metros || []).find(m =>
+                                    m && m.route && String(item.dt || '').startsWith(m.route + ' |')
+                                );
+                                if (matchedMetro && getActiveMetroPass(matchedMetro, todayISO)) {
+                                    giaFormatted = 0;
+                                }
+                            }
 
                             if (isConflict) {
                                 let isEditing = editingConflict && editingConflict.day === dayKey && editingConflict.cat === catKey && editingConflict.index === index;
