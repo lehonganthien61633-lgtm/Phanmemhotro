@@ -364,8 +364,10 @@
             return Math.ceil((((d - new Date(Date.UTC(d.getUTCFullYear(),0,1))) / 86400000) + 1)/7);
         }
         function getWeekKey(date) {
-            let w = getISOWeekNumber(date);
-            return date.getFullYear() + '-' + String(w).padStart(2, '0');
+            const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+            let w = Math.ceil((((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 86400000) + 1) / 7);
+            return d.getUTCFullYear() + '-' + String(w).padStart(2, '0');
         }
         function showError(elementId, msg) {
             let errEl = document.getElementById(elementId);
@@ -459,7 +461,7 @@
                 }
 
                 currentWeekKey = ticketWeekKey;
-                weekData = userDataCache.allWeeksData[currentWeekKey].expenses || {};
+                weekData = (userDataCache.allWeeksData && userDataCache.allWeeksData[currentWeekKey] && userDataCache.allWeeksData[currentWeekKey].expenses) || {};
                 await loadTrackingData();
 
                 document.getElementById('verify-loading').style.display = 'none';
@@ -468,7 +470,7 @@
                 document.getElementById('user-info').innerText = `SĐT: ${currentUserPhone}`;
                 document.getElementById('display-week').innerText = currentWeekKey;
                 document.getElementById('display-code').innerText = code;
-                renderData();
+                switchView('pending');
             } catch (err) { showError("verify-error", "Lỗi giải mã!"); }
         }
 
@@ -638,6 +640,7 @@
             }
 
             if (!currentData.orig) currentData.orig = { nd: plannedItem.nd || customNd, dt: plannedItem.dt || customDt };
+            if (!Array.isArray(currentData.history)) currentData.history = [];
 
             currentData.count += 1;
             // Lưu lại dưới dạng chuỗi số không phẩy
@@ -685,22 +688,24 @@
             }
         }
 
-        function undoCheck(day, cat, index) {
-            if (!confirm("Bạn có muốn hoàn tác (bỏ tích) khoản chi này?")) return;
+        function undoCheck(day, cat, index, checkboxEl) {
+            if (!confirm("Bạn có muốn hoàn tác (bỏ tích) khoản chi này?")) {
+                if (checkboxEl) checkboxEl.checked = true;
+                return;
+            }
             if (trackingData[day] && trackingData[day][cat]) {
                 let currentData = trackingData[day][cat][index];
                 if (currentData === true) {
-                    trackingData[day][cat][index] = null; currentData = null;
-                } else if (typeof currentData === 'object') {
-                    currentData.count = Math.max(0, currentData.count - 1);
+                    trackingData[day][cat][index] = null;
+                    currentData = null;
+                } else if (typeof currentData === 'object' && currentData !== null) {
+                    if (!Array.isArray(currentData.history)) currentData.history = [];
+                    currentData.count = Math.max(0, (currentData.count || 0) - 1);
                     currentData.history.pop();
-                    currentData.done = false; 
-                    if (currentData.count === 0) {
-                        if (currentData.isExtra) {
-                            currentData.history = []; // Reset but keep definition
-                        } else {
-                            trackingData[day][cat][index] = null; currentData = null;
-                        }
+                    currentData.done = false;
+                    if (currentData.count === 0 && !currentData.isExtra) {
+                        trackingData[day][cat][index] = null;
+                        currentData = null;
                     }
                 }
                 saveStatusToDB(day, cat, index, currentData);
@@ -708,18 +713,30 @@
             }
         }
 
+        let pendingSaves = {};
+
         function saveStatusToDB(day, cat, index, dataObj) {
-            setStatus("Đang lưu...", "orange"); clearTimeout(saveTimer);
+            let path = `${day}/${cat}/${index}`;
+            pendingSaves[path] = dataObj;
+
+            setStatus("Đang lưu...", "orange");
+            clearTimeout(saveTimer);
             saveTimer = setTimeout(async () => {
+                let payload = { ...pendingSaves };
+                pendingSaves = {};
                 try {
-                    let path = `${day}/${cat}/${index}`;
                     await fetch(`${WRITE_API_BASE}${currentUserPhone}/${currentWeekKey}.json`, {
-                        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ [path]: dataObj })
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
                     });
-                    setStatus("Đã lưu", "#2ecc71"); setTimeout(() => setStatus(""), 2000);
-                } catch (e) { setStatus("Lỗi lưu DB", "red"); }
-            }, 1000);
+                    setStatus("Đã lưu", "#2ecc71");
+                    setTimeout(() => setStatus(""), 2000);
+                } catch (e) {
+                    pendingSaves = { ...payload, ...pendingSaves };
+                    setStatus("Lỗi lưu DB", "red");
+                }
+            }, 600);
         }
 
         function setStatus(text, color = "white") {
@@ -744,7 +761,9 @@
                 });
             }
             keys.sort((a,b) => Number(a) - Number(b));
-            return keys.map(k => ({ item: planned[k] || trackingData[dayKey][catKey][k], index: k }));
+            return keys
+                .map(k => ({ item: planned[k] || (trackingData[dayKey] && trackingData[dayKey][catKey] && trackingData[dayKey][catKey][k]), index: k }))
+                .filter(obj => obj.item && typeof obj.item === 'object');
         }
 
         function renderData() {
@@ -936,7 +955,7 @@
                                     }
                                 } else {
                                     displaySl = totalSl; rowCssClass = 'item-done'; 
-                                    checkHtml = `<input type="checkbox" class="done-check" checked onclick="undoCheck('${dayKey}', '${catKey}', '${index}')">`;
+                                    checkHtml = `<input type="checkbox" class="done-check" checked onclick="undoCheck('${dayKey}', '${catKey}', '${index}', this)">`;
                                     if (tData && tData.history && tData.history.length > 0) {
                                         let sumActual = tData.history.reduce((a, b) => a + Number(b || 0), 0);
                                         finalPriceStr = `<span style="color:#27ae60; font-weight:bold;">${formatVND(sumActual)}</span>`;
