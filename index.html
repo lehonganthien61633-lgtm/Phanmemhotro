@@ -1044,6 +1044,7 @@
                 currentWeekKey = ticketWeekKey;
                 weekData = (userDataCache.allWeeksData && userDataCache.allWeeksData[currentWeekKey] && userDataCache.allWeeksData[currentWeekKey].expenses) || {};
                 await loadTrackingData();
+                syncMetroPassesToSupportHistory();
 
                 document.getElementById('verify-loading').style.display = 'none';
                 document.getElementById('verify-screen').style.display = 'none';
@@ -1101,9 +1102,19 @@
                 });
                 if (newHash !== lastSyncHash) {
                     lastSyncHash = newHash;
+                    // Kiểm tra bản in đang dùng có bị hủy bên Kế hoạch không
+                    const activeCode = document.getElementById('display-code')?.innerText?.trim();
+                    const curHist = (newKH.printHistory || []).find(h => h.asciiCode === activeCode);
+                    if (curHist && curHist.cancelData && curHist.cancelData.isCancelled) {
+                        alert("⚠️ Bản in bạn đang theo dõi vừa bị HỦY bên Kế Hoạch! Vui lòng xác thực mã bản in mới.");
+                        backToVerify();
+                        return;
+                    }
+
                     userDataCache = newKH;
                     weekData = (newKH.allWeeksData && newKH.allWeeksData[currentWeekKey] && newKH.allWeeksData[currentWeekKey].expenses) || {};
                     trackingData = newTR;
+                    syncMetroPassesToSupportHistory();
                     renderData();
                     if (document.getElementById('modal-transport-mgr')?.style.display === 'block') {
                         renderTransportManager();
@@ -1111,6 +1122,64 @@
                 }
             } catch (e) {}
         }, 5000);
+        // Tính ngày ISO (YYYY-MM-DD) cho từng thứ trong tuần đang theo dõi
+        function getDateISOForDayKey(dayKey) {
+            if (!currentWeekKey) return formatToInputDate(getGMT7Date());
+            const p = currentWeekKey.split('-');
+            const yr = parseInt(p[0]), wNum = parseInt(p[1]);
+            const jan4 = new Date(yr, 0, 4);
+            const day = jan4.getDay();
+            const mon1 = new Date(jan4.setDate(jan4.getDate() - day + (day === 0 ? -6 : 1)));
+            const targetMon = new Date(mon1);
+            targetMon.setDate(mon1.getDate() + (wNum - 1) * 7);
+            const idx = daysArr.indexOf(dayKey);
+            if (idx >= 0) targetMon.setDate(targetMon.getDate() + idx);
+            return formatToInputDate(targetMon);
+        }
+
+        // Tự động đồng bộ vé METRO mua từ Kế Hoạch sang Hỗ trợ:
+        // - Nguồn 'week' (Chi tiêu tuần): thêm vào mục Khác (Lịch sử) ngày mua vé nếu chưa có
+        // - Nguồn 'fund' (Từ Quỹ): KHÔNG thêm vào chi tiêu tuần (tự trừ ở Quỹ)
+        function syncMetroPassesToSupportHistory() {
+            const td = getTransportData();
+            (td.metros || []).forEach(m => {
+                if (!m || !Array.isArray(m.activePasses)) return;
+                m.activePasses.forEach(ap => {
+                    if (!ap || !ap.id || !ap.startDate || ap.fundingSource === 'fund') return;
+                    const dParts = ap.startDate.split('-');
+                    const dObj = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2]));
+                    if (getWeekKey(dObj) !== currentWeekKey) return;
+
+                    const dayIdx = (dObj.getDay() + 6) % 7;
+                    const dKey = daysArr[dayIdx];
+                    const plannedList = (weekData && weekData[dKey] && weekData[dKey]['khac']) ? weekData[dKey]['khac'] : [];
+                    const trObj = (trackingData[dKey] && trackingData[dKey]['khac']) ? trackingData[dKey]['khac'] : {};
+
+                    const alreadyInPlan = plannedList.some(it => it && it.metroPassId === ap.id);
+                    const alreadyInTrack = Object.values(trObj).some(it => it && it.metroPassId === ap.id);
+                    if (alreadyInPlan || alreadyInTrack) return;
+
+                    let nextIdx = plannedList.length;
+                    const keys = Object.keys(trObj).map(Number).filter(n => !isNaN(n));
+                    if (keys.length > 0 && Math.max(...keys) >= nextIdx) nextIdx = Math.max(...keys) + 1;
+
+                    if (!trackingData[dKey]) trackingData[dKey] = {};
+                    if (!trackingData[dKey]['khac']) trackingData[dKey]['khac'] = {};
+
+                    const cost = Number(ap.costAmount) || parseFloat(String(ap.price || '0').replace(/,/g, '')) || 0;
+                    const itemObj = {
+                        isExtra: true, isMetroPassPurchase: true, metroPassId: ap.id,
+                        nd: `Mua ${ap.passName || 'Vé METRO'} (${ap.priority || 'Thường'})`,
+                        dt: `${m.route} | ${m.operator}`,
+                        gia: cost.toString(), sl: 1, total: cost, count: 1, done: true,
+                        history: [cost.toString()],
+                        orig: { nd: `Mua ${ap.passName || 'Vé METRO'} (${ap.priority || 'Thường'})`, dt: `${m.route} | ${m.operator}` }
+                    };
+                    trackingData[dKey]['khac'][nextIdx] = itemObj;
+                    saveStatusToDB(dKey, 'khac', nextIdx, itemObj);
+                });
+            });
+        }
 
         // --- BẮT ĐẦU CHỈNH SỬA MODULE JAVASCRIPT ---
         // Logic UI (Tab & Modal)
@@ -2067,6 +2136,7 @@
             closeTransportItemModal();
             renderTransportManager();
             await syncKeHoachMaster({ transportData: td });
+            renderData();
         }
 
         async function deleteTransportItemModal() {
@@ -2078,6 +2148,7 @@
             closeTransportItemModal();
             renderTransportManager();
             await syncKeHoachMaster({ transportData: td });
+            renderData();
         }
 
         // --- MỆNH GIÁ VÉ BUS ---
@@ -2746,15 +2817,41 @@
                             }
 
                             let giaFormatted = item.gia ? item.gia.toString().replace(/,/g, '') : 0;
-                            // Nếu là chuyến METRO chưa chi xong và đã có vé METRO còn HSD (mua trước khi chi) -> chỉnh giá về 0 bên Hỗ trợ
+                            let promoBadgeText = '';
+
                             if (catKey === 'dichuyen' && currentViewMode === 'pending' && !item.isMetroPassPurchase) {
                                 const tdNow = getTransportData();
-                                const todayISO = formatToInputDate(getGMT7Date());
+                                const dayISO = getDateISOForDayKey(dayKey);
+                                const rawDt = String(item.dt || '').split(' [Ưu đãi:')[0].trim();
+                                const part0 = rawDt.split(' | ')[0].trim();
+
+                                // 1. Kiểm tra vé METRO còn HSD theo đúng ngày của chuyến đi
                                 const matchedMetro = (tdNow.metros || []).find(m =>
-                                    m && m.route && String(item.dt || '').startsWith(m.route + ' |')
+                                    m && m.route && rawDt.startsWith(m.route + ' |')
                                 );
-                                if (matchedMetro && getActiveMetroPass(matchedMetro, todayISO)) {
+                                if (matchedMetro && getActiveMetroPass(matchedMetro, dayISO)) {
                                     giaFormatted = 0;
+                                } else {
+                                    // 2. Tự động áp dụng Chương trình ưu đãi (nếu chưa gắn ưu đãi)
+                                    let tKey = '', bRoute = '';
+                                    if ((tdNow.buses || []).some(b => String(b.route || '').trim().toLowerCase() === part0.toLowerCase())) {
+                                        tKey = 'bus'; bRoute = part0;
+                                    } else if (matchedMetro) {
+                                        tKey = 'metro';
+                                    } else if ((tdNow.trains || []).some(t => String(t.code || '').trim().toLowerCase() === part0.toLowerCase())) {
+                                        tKey = 'train';
+                                    } else if ((tdNow.airlines || []).some(a => String(a.operator || '').trim().toLowerCase() === rawDt.toLowerCase())) {
+                                        tKey = 'airline';
+                                    }
+                                    if (tKey && !String(item.dt || '').includes('[Ưu đãi:')) {
+                                        const baseP = Number(giaFormatted) || 0;
+                                        const eligible = getEligiblePromosList(tKey, baseP, dayISO, bRoute);
+                                        const autoPr = eligible.find(pr => pr.autoApply);
+                                        if (autoPr) {
+                                            giaFormatted = Math.max(0, baseP - calcPromoDiscount(autoPr, baseP));
+                                            promoBadgeText = ` [Ưu đãi: ${autoPr.source}]`;
+                                        }
+                                    }
                                 }
                             }
 
@@ -2797,7 +2894,7 @@
                                     if (tData.customDt) itemDt = tData.customDt;
                                 }
 
-                                let title = `${cleanNd} ${itemDt ? ' | ' + itemDt : ''}`;
+                                let title = `${cleanNd}${itemDt ? ' | ' + itemDt : ''}${promoBadgeText}`;
                                 let safeNd = cleanNd.replace(/'/g, "\\'").replace(/"/g, '&quot;');
                                 let safeDt = itemDt.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
