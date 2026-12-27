@@ -399,7 +399,11 @@
                     </thead>
                     <tbody id="add-expense-tbody"></tbody>
                 </table>
-                <button type="button" class="btn-add-row" onclick="addExtraModalRow()">+ Thêm dòng</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                    <button type="button" class="btn-add-row" style="margin-top:0;" onclick="addExtraModalRow()">+ Thêm dòng</button>
+                    <button type="button" class="btn-add-row" style="margin-top:0; background:#3498db;" onclick="openSampleManagerModal()">⚙️ Mẫu gốc</button>
+                    <button type="button" class="btn-add-row" style="margin-top:0; background:#8e44ad;" onclick="openQuickTransportModal()">🚌 Bus / METRO / Train / Airline / Ưu đãi</button>
+                </div>
                 <button type="button" class="btn-save-wide" onclick="confirmAddItem()">Hoàn thành</button>
             </div>
         </div>
@@ -448,6 +452,44 @@
                 <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">🎁 Chọn Chương Trình Ưu Đãi</h3>
                 <div id="promo-select-list" style="max-height:280px; overflow-y:auto;"></div>
                 <button type="button" class="btn-save-wide" style="background:#64748b;" onclick="closePromoSelectModal()">Không áp dụng ưu đãi</button>
+            </div>
+        </div>
+
+        <div id="modal-sample-mgr" class="modal-wide" style="z-index: 1040;">
+            <div class="modal-wide-content">
+                <span class="modal-close" onclick="closeSampleManagerModal()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Quản Lý Chi Tiêu Mẫu (Đồng Bộ Kế Hoạch)</h3>
+                <table class="modal-table">
+                    <thead>
+                        <tr>
+                            <th style="width:6%;">STT</th>
+                            <th style="width:34%;">Nội dung chi</th>
+                            <th style="width:30%;">Đối tượng chi</th>
+                            <th style="width:20%;">Giá tiền (VNĐ)</th>
+                            <th style="width:10%;">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-sample-mgr"></tbody>
+                </table>
+                <button type="button" class="btn-add-row" onclick="addSampleMgrRow()">+ Thêm mẫu</button>
+                <button type="button" class="btn-save-wide" style="background:#27ae60;" onclick="saveSampleManagerModal()">💾 Lưu & Đồng bộ</button>
+            </div>
+        </div>
+
+        <div id="modal-quick-transport" class="modal-wide" style="z-index: 1045;">
+            <div class="modal-wide-content" style="max-width: 680px;">
+                <span class="modal-close" onclick="closeQuickTransportModal()">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50; text-transform:uppercase;">Thêm & Đồng Bộ Di Chuyển / Ưu Đãi</h3>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; justify-content:center;">
+                    <button type="button" class="btn-select qt-tab-btn" style="background:#2c3e50;" onclick="switchQuickTransportTab('bus', this)">🚌 Bus</button>
+                    <button type="button" class="btn-select qt-tab-btn" style="background:#95a5a6;" onclick="switchQuickTransportTab('metro', this)">🚇 METRO</button>
+                    <button type="button" class="btn-select qt-tab-btn" style="background:#95a5a6;" onclick="switchQuickTransportTab('train', this)">🚆 Train</button>
+                    <button type="button" class="btn-select qt-tab-btn" style="background:#95a5a6;" onclick="switchQuickTransportTab('airline', this)">✈️ Airline</button>
+                    <button type="button" class="btn-select qt-tab-btn" style="background:#95a5a6;" onclick="switchQuickTransportTab('promo', this)">🎁 Ưu đãi</button>
+                </div>
+                <div id="qt-form-box" style="background:#f8fafc; padding:14px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <button type="button" class="btn-save-wide" style="background:#27ae60;" onclick="saveQuickTransportItem()">💾 Thêm & Đồng bộ sang Kế Hoạch</button>
+                <div id="qt-list-box" style="margin-top:14px; max-height:180px; overflow-y:auto;"></div>
             </div>
         </div>
 
@@ -1135,6 +1177,202 @@
 
             closeAddModal();
             renderData();
+        }
+
+        // --- ĐỒNG BỘ MẪU, PHƯƠNG TIỆN & ƯU ĐÃI VỀ KẾ HOẠCH CHI TIÊU ---
+        async function syncKeHoachMaster(payload) {
+            if (!currentUserPhone) return;
+            setStatus("Đang đồng bộ Kế hoạch...", "orange");
+            try {
+                await fetch(`${READ_API_BASE}${currentUserPhone}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                setStatus("Đã đồng bộ Kế hoạch", "#2ecc71");
+                setTimeout(() => setStatus(""), 2500);
+            } catch (e) {
+                setStatus("Lỗi đồng bộ Kế hoạch", "red");
+                alert("Lỗi kết nối khi đồng bộ dữ liệu về Kế Hoạch Chi Tiêu!");
+            }
+        }
+
+        // 1. Quản lý Chi tiêu mẫu
+        function openSampleManagerModal() {
+            let tbody = document.getElementById('tbody-sample-mgr');
+            tbody.innerHTML = '';
+            let list = getSampleList();
+            if (list.length === 0) addSampleMgrRow();
+            else list.forEach(it => addSampleMgrRow(it));
+            document.getElementById('modal-sample-mgr').style.display = 'block';
+        }
+        function closeSampleManagerModal() { document.getElementById('modal-sample-mgr').style.display = 'none'; }
+
+        function addSampleMgrRow(it = { nd: '', dt: '', gia: '', allowedCats: catsArr.slice() }) {
+            let tbody = document.getElementById('tbody-sample-mgr');
+            let tr = document.createElement('tr');
+            tr.dataset.allowed = (it.allowedCats || catsArr).join(',');
+            tr.innerHTML = `
+                <td class="sm-stt"></td>
+                <td><input type="text" class="sm-nd" value="${it.nd || ''}" placeholder="Nội dung"></td>
+                <td><input type="text" class="sm-dt" value="${it.dt || ''}" placeholder="Đối tượng"></td>
+                <td><input type="text" class="sm-gia" value="${it.gia || ''}" placeholder="Giá tiền" oninput="formatCurrencyInput(this)"></td>
+                <td><button type="button" class="btn-remove-row" onclick="this.closest('tr').remove(); updateSampleMgrSTT();">X</button></td>
+            `;
+            tbody.appendChild(tr);
+            updateSampleMgrSTT();
+        }
+        function updateSampleMgrSTT() {
+            document.querySelectorAll('#tbody-sample-mgr tr').forEach((r, i) => r.querySelector('.sm-stt').innerText = i + 1);
+        }
+
+        async function saveSampleManagerModal() {
+            let newSamples = Array.from(document.querySelectorAll('#tbody-sample-mgr tr')).map(row => ({
+                nd: row.querySelector('.sm-nd').value.trim(),
+                dt: row.querySelector('.sm-dt').value.trim(),
+                gia: row.querySelector('.sm-gia').value.trim(),
+                allowedCats: row.dataset.allowed ? row.dataset.allowed.split(',') : catsArr.slice()
+            })).filter(x => x.nd || x.dt || x.gia);
+
+            if (!userDataCache) userDataCache = {};
+            userDataCache.sampleExpenses = newSamples;
+            await syncKeHoachMaster({ sampleExpenses: newSamples });
+            closeSampleManagerModal();
+            alert("✅ Đã lưu & đồng bộ Chi tiêu mẫu sang Kế Hoạch Chi Tiêu!");
+        }
+
+        // 2. Thêm nhanh Bus, METRO, Train, Airline, Ưu đãi
+        let curQuickTab = 'bus';
+
+        function openQuickTransportModal() {
+            curQuickTab = 'bus';
+            let firstBtn = document.querySelector('#modal-quick-transport .qt-tab-btn');
+            switchQuickTransportTab('bus', firstBtn);
+            document.getElementById('modal-quick-transport').style.display = 'block';
+        }
+        function closeQuickTransportModal() { document.getElementById('modal-quick-transport').style.display = 'none'; }
+
+        function switchQuickTransportTab(tab, btn) {
+            curQuickTab = tab;
+            document.querySelectorAll('#modal-quick-transport .qt-tab-btn').forEach(b => b.style.background = '#95a5a6');
+            if (btn) btn.style.background = '#2c3e50';
+
+            const td = getTransportData();
+            const fBox = document.getElementById('qt-form-box');
+            const lBox = document.getElementById('qt-list-box');
+            const fg = (lbl, id, ph = '', extra = '') =>
+                `<div class="tp-form-group"><label>${lbl}:</label><input type="text" id="${id}" placeholder="${ph}" ${extra}></div>`;
+
+            if (tab === 'bus') {
+                fBox.innerHTML =
+                    fg('Tuyến Bus', 'qt-f1', 'VD: Tuyến 08') +
+                    fg('Đơn vị vận hành', 'qt-f2', 'VD: Samco') +
+                    fg('Bến đầu', 'qt-f3', 'VD: Bến xe Quận 8') +
+                    fg('Bến cuối', 'qt-f4', 'VD: ĐH Quốc Gia') +
+                    fg('Giá vé nhanh (VNĐ)', 'qt-f5', 'VD: 7,000 (có thể trống)', 'oninput="formatCurrencyInput(this)"');
+                lBox.innerHTML = `<b>Danh sách Bus hiện có (${td.buses.length}):</b><br>` +
+                    td.buses.map(b => `• <b>${b.route}</b> (${b.start} - ${b.end}) | ${b.operator}`).join('<br>');
+            } else if (tab === 'metro') {
+                fBox.innerHTML =
+                    fg('Tuyến METRO', 'qt-f1', 'VD: Tuyến số 1') +
+                    fg('Đơn vị vận hành', 'qt-f2', 'VD: HURC1') +
+                    fg('Các ga (cách nhau dấu phẩy)', 'qt-f3', 'VD: Bến Thành, Nhà hát TP, Ba Son');
+                lBox.innerHTML = `<b>Danh sách METRO hiện có (${td.metros.length}):</b><br>` +
+                    td.metros.map(m => `• <b>${m.route}</b> (${(m.stations || []).length} ga) | ${m.operator}`).join('<br>');
+            } else if (tab === 'train') {
+                fBox.innerHTML =
+                    fg('Mã tàu', 'qt-f1', 'VD: SE2 (trống nếu chỉ thêm ga)') +
+                    fg('Đơn vị vận hành', 'qt-f2', 'VD: Đường sắt VN') +
+                    fg('Thêm Ga tàu (Tên ga)', 'qt-f3', 'VD: Ga Sài Gòn (có thể trống)') +
+                    fg('Tỉnh / Mã ga', 'qt-f4', 'VD: TP.HCM');
+                lBox.innerHTML = `<b>Đoàn tàu (${td.trains.length}):</b> ` + td.trains.map(t => t.code).join(', ') +
+                    `<br><b>Ga tàu (${td.trainStations.length}):</b> ` + td.trainStations.map(s => s.name).join(', ');
+            } else if (tab === 'airline') {
+                fBox.innerHTML =
+                    fg('Hãng bay (ĐVVH)', 'qt-f1', 'VD: Vietnam Airlines (có thể trống)') +
+                    fg('Tên Sân bay', 'qt-f2', 'VD: Tân Sơn Nhất (có thể trống)') +
+                    fg('Mã sân bay', 'qt-f3', 'VD: SGN') +
+                    fg('Quốc gia', 'qt-f4', 'VD: Việt Nam');
+                lBox.innerHTML = `<b>Hãng bay (${td.airlines.length}):</b> ` + td.airlines.map(a => a.operator).join(', ') +
+                    `<br><b>Sân bay (${td.airports.length}):</b> ` + td.airports.map(a => `${a.name} (${a.code})`).join(', ');
+            } else if (tab === 'promo') {
+                fBox.innerHTML =
+                    fg('Nguồn ưu đãi', 'qt-f1', 'VD: MoMo, ZaloPay') +
+                    `<div class="tp-form-group"><label>Ngày kết thúc:</label><input type="date" id="qt-f2"></div>` +
+                    `<div class="tp-form-group"><label>Áp dụng cho:</label>
+                        <select id="qt-f-target">
+                            <option value="Bus">Bus</option>
+                            <option value="METRO">METRO</option>
+                            <option value="Train">Train</option>
+                            <option value="Airline">Airline</option>
+                            <option value="ALL">Tất cả</option>
+                        </select>
+                    </div>` +
+                    `<div class="tp-form-group"><label>Loại giảm:</label>
+                        <select id="qt-f-type">
+                            <option value="direct">Giảm trực tiếp (VNĐ)</option>
+                            <option value="percent">Giảm phần trăm (%)</option>
+                        </select>
+                    </div>` +
+                    fg('Mức giảm (VNĐ hoặc %)', 'qt-f3', 'VD: 5,000 hoặc 50', 'oninput="formatCurrencyInput(this)"') +
+                    `<label style="font-weight:bold; cursor:pointer; display:block; text-align:left; margin-top:6px;">
+                        <input type="checkbox" id="qt-f-auto" checked> ⚡ Tự động áp dụng
+                    </label>`;
+                lBox.innerHTML = `<b>Ưu đãi hiện có (${td.promos.length}):</b><br>` +
+                    td.promos.map(p => `• <b>${p.source}</b>: Giảm ${p.value}${p.type === 'percent' ? '%' : 'đ'} (HSD: ${p.expiry || '...'})`).join('<br>');
+            }
+        }
+
+        async function saveQuickTransportItem() {
+            const td = getTransportData();
+            const v = id => (document.getElementById(id)?.value || '').trim();
+
+            if (curQuickTab === 'bus') {
+                if (!v('qt-f1')) return alert('Vui lòng nhập tên Tuyến Bus!');
+                let fareIds = [];
+                if (v('qt-f5')) {
+                    let bfId = 'bf_' + Date.now();
+                    td.busFares.push({ id: bfId, type: 'Vé ' + v('qt-f1'), price: v('qt-f5') });
+                    fareIds.push(bfId);
+                }
+                td.buses.push({ route: v('qt-f1'), operator: v('qt-f2'), start: v('qt-f3'), end: v('qt-f4'), isInterProv: false, mgmt1: '', mgmt2: '', fareIds });
+            } else if (curQuickTab === 'metro') {
+                if (!v('qt-f1')) return alert('Vui lòng nhập tên Tuyến METRO!');
+                let sts = v('qt-f3') ? v('qt-f3').split(',').map(s => s.trim()).filter(Boolean) : [];
+                td.metros.push({ route: v('qt-f1'), operator: v('qt-f2'), stations: sts, fares: {}, passes: [], activePasses: [] });
+            } else if (curQuickTab === 'train') {
+                if (!v('qt-f1') && !v('qt-f3')) return alert('Vui lòng nhập Mã tàu hoặc Tên ga tàu!');
+                if (v('qt-f1')) td.trains.push({ code: v('qt-f1'), operator: v('qt-f2') });
+                if (v('qt-f3')) td.trainStations.push({ name: v('qt-f3'), province: v('qt-f4'), code: '' });
+            } else if (curQuickTab === 'airline') {
+                if (!v('qt-f1') && !v('qt-f2')) return alert('Vui lòng nhập Hãng bay hoặc Tên sân bay!');
+                if (v('qt-f1')) td.airlines.push({ operator: v('qt-f1') });
+                if (v('qt-f2')) td.airports.push({ name: v('qt-f2'), code: v('qt-f3').toUpperCase(), country: v('qt-f4') });
+            } else if (curQuickTab === 'promo') {
+                if (!v('qt-f1') || !v('qt-f3')) return alert('Vui lòng nhập Nguồn ưu đãi và Mức giảm!');
+                let tg = v('qt-f-target');
+                td.promos.push({
+                    id: 'pr_' + Date.now(),
+                    createdWeekKey: getWeekKey(getGMT7Date()),
+                    source: v('qt-f1'),
+                    startDate: '',
+                    expiry: v('qt-f2'),
+                    targets: tg === 'ALL' ? [] : [tg],
+                    limitType: 'unlimited',
+                    limitQty: 1,
+                    autoApply: !!document.getElementById('qt-f-auto')?.checked,
+                    type: v('qt-f-type'),
+                    value: v('qt-f3'),
+                    minSpend: '',
+                    maxDiscount: ''
+                });
+            }
+
+            if (!userDataCache) userDataCache = {};
+            userDataCache.transportData = td;
+            await syncKeHoachMaster({ transportData: td });
+            switchQuickTransportTab(curQuickTab, document.querySelector('#modal-quick-transport .qt-tab-btn[style*="44, 62, 80"]'));
+            alert("✅ Đã thêm & đồng bộ sang Kế Hoạch Chi Tiêu!");
         }
 
         function deleteExtraItem(day, cat, index) {
