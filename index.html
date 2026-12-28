@@ -637,14 +637,16 @@
                         <div class="sub-tab-bar">
                             <button type="button" class="sub-tab-btn active" onclick="switchSubTab('train', 'list', this)">1. Danh sách Đoàn tàu</button>
                             <button type="button" class="sub-tab-btn" onclick="switchSubTab('train', 'station', this)">2. Danh sách Ga tàu</button>
+                            <button type="button" class="sub-tab-btn" onclick="switchSubTab('train', 'ticket', this); renderTrainTicketsUI();">3. Danh sách vé</button>
                         </div>
                         <div id="subpanel-train-list" class="sub-tab-panel active">
                             <table class="modal-table" style="margin-top:0;">
                                 <thead>
                                     <tr>
-                                        <th style="width:8%;">STT</th>
-                                        <th style="width:35%;">Mã tàu</th>
-                                        <th style="width:45%;">Đơn vị vận hành</th>
+                                        <th style="width:7%;">STT</th>
+                                        <th style="width:25%;">Mã tàu</th>
+                                        <th style="width:36%;">Đơn vị vận hành</th>
+                                        <th style="width:20%;">Chi tiết</th>
                                         <th style="width:12%;">Thao tác</th>
                                     </tr>
                                 </thead>
@@ -666,6 +668,28 @@
                                 <tbody id="tbody-t-train-station"></tbody>
                             </table>
                             <button type="button" class="btn-add-row" onclick="openTransportItemModal('trainStation', -1)">+ Thêm ga tàu</button>
+                        </div>
+                        <div id="subpanel-train-ticket" class="sub-tab-panel">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                <b>🎫 Lịch sử mua vé tàu hỏa:</b>
+                                <button type="button" class="btn-sample" style="background:#0ea5e9; padding:7px 14px;" onclick="openBuyTrainTicketModal()">🛒 Mua vé</button>
+                            </div>
+                            <table class="modal-table" style="margin-top:0;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:5%;">STT</th>
+                                        <th style="width:12%;">Ngày mua</th>
+                                        <th style="width:12%;">Ngày đi</th>
+                                        <th style="width:10%;">Giờ XP</th>
+                                        <th style="width:12%;">Đoàn tàu</th>
+                                        <th style="width:22%;">Hành trình</th>
+                                        <th style="width:9%;">Loại vé</th>
+                                        <th style="width:12%;">Giá vé</th>
+                                        <th style="width:6%;">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-t-train-ticket"></tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -922,6 +946,53 @@
                     <button type="button" class="btn-save-wide" style="margin-top:0; background:#2563eb; flex:2;" onclick="saveMetroStRename()">💾 Lưu tên mới</button>
                     <button type="button" class="btn-save-wide" style="margin-top:0; background:#ef4444; flex:1;" onclick="deleteMetroStFromModal()">🗑️ Xóa ga</button>
                 </div>
+            </div>
+        </div>
+        <!-- MODAL CHI TIẾT GA & THỜI GIAN ĐOÀN TÀU -->
+        <div id="modal-train-detail" class="modal-wide" style="z-index: 1063;">
+            <div class="modal-wide-content" style="max-width: 660px;">
+                <span class="modal-close" onclick="closeTrainDetailModal()">&times;</span>
+                <h3 id="train-detail-title" style="text-align:center; margin-top:0; color:#2c3e50;">Chi Tiết Hành Trình Đoàn Tàu</h3>
+                <div style="display:flex; gap:8px; margin-bottom:10px;">
+                    <select id="train-add-station-sel" style="flex:1; padding:8px; border:1px solid #aaa; border-radius:6px; font-family:inherit;"></select>
+                    <button type="button" class="btn-add-row" style="margin:0;" onclick="addStationToTrainSchedule()">+ Thêm ga</button>
+                </div>
+                <p style="font-size:12.5px; color:#555; font-style:italic; margin:0 0 8px 0;">* Ga đầu là Thời gian xuất phát, các ga sau là Thời gian đến. Bấm vào từng ga để điền giờ.</p>
+                <table class="modal-table" style="margin-top:0;">
+                    <thead>
+                        <tr>
+                            <th style="width:8%;">STT</th>
+                            <th style="width:44%;">Tên Ga</th>
+                            <th style="width:28%;">Thời gian (XP / Đến)</th>
+                            <th style="width:20%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="train-schedule-tbody"></tbody>
+                </table>
+                <button type="button" class="btn-save-wide" onclick="saveTrainDetailModal()">Lưu & Đồng Bộ Lịch Trình</button>
+            </div>
+        </div>
+
+        <!-- MODAL MUA VÉ TÀU HỎA -->
+        <div id="modal-buy-train-ticket" class="modal-wide" style="z-index: 1064;">
+            <div class="modal-wide-content" style="max-width: 480px;">
+                <span class="modal-close" onclick="document.getElementById('modal-buy-train-ticket').style.display='none'">&times;</span>
+                <h3 style="text-align:center; margin-top:0; color:#2c3e50;">🚆 Mua Vé Tàu Hỏa</h3>
+                <div class="tp-form-group"><label>Ngày mua:</label><input type="date" id="bt-buy-date"></div>
+                <div class="tp-form-group"><label>Ngày đi:</label><input type="date" id="bt-dep-date"></div>
+                <div class="tp-form-group"><label>Ga đi:</label><select id="bt-from-st" onchange="autoMatchTrainByTime()"></select></div>
+                <div class="tp-form-group"><label>Ga đến:</label><select id="bt-to-st"></select></div>
+                <div class="tp-form-group"><label>Giờ xuất phát:</label><input type="time" id="bt-dep-time" onchange="autoMatchTrainByTime()"></div>
+                <div class="tp-form-group"><label>Đoàn tàu (Tự động):</label><input type="text" id="bt-train-code" readonly class="readonly-input" placeholder="Tự nhận diện theo Ga đi & Giờ XP" style="font-weight:bold;"></div>
+                <div class="tp-form-group"><label>Loại vé:</label>
+                    <select id="bt-seat-type">
+                        <option value="Ghế">Ghế</option>
+                        <option value="Giường">Giường</option>
+                    </select>
+                </div>
+                <div class="tp-form-group"><label>Giá vé (VNĐ):</label><input type="text" id="bt-price" oninput="dinhDangDauPhay(this)" placeholder="Nhập giá vé..."></div>
+                <div class="tp-form-group"><label>Số lượng:</label><input type="number" value="1" readonly class="readonly-input" style="text-align:center;"></div>
+                <button type="button" class="btn-save-wide" style="background:#16a34a;" onclick="confirmBuyTrainTicket()">✅ Mua vé</button>
             </div>
         </div>
 
@@ -1974,8 +2045,10 @@
 
             document.getElementById('tbody-t-train').innerHTML = td.trains.map((t, i) => `<tr>
                 <td>${i + 1}</td><td><b>${t.code || ''}</b></td><td>${t.operator || ''}</td>
+                <td><button type="button" class="btn-select" style="padding:4px 8px;" onclick="openTrainDetailModal(${i})">Ga & Giờ (${(t.schedule || []).length})</button></td>
                 <td><button type="button" class="btn-sample" style="padding:4px 8px;" onclick="openTransportItemModal('train', ${i})">⚙️</button></td>
             </tr>`).join('');
+            renderTrainTicketsUI();
 
             document.getElementById('tbody-t-train-station').innerHTML = td.trainStations.map((s, i) => `<tr>
                 <td>${i + 1}</td><td>${s.province || ''}</td><td><b>${s.name || ''}</b></td><td>${s.code || ''}</td>
@@ -2164,7 +2237,7 @@
                 const obj = { route: v('ti-f1'), operator: v('ti-f2'), stations: idx >= 0 ? (td.metros[idx].stations || []) : [], fares: idx >= 0 ? (td.metros[idx].fares || {}) : {}, passes: idx >= 0 ? (td.metros[idx].passes || []) : [], activePasses: idx >= 0 ? (td.metros[idx].activePasses || []) : [] };
                 if (idx >= 0) td.metros[idx] = obj; else td.metros.push(obj);
             } else if (kind === 'train') {
-                const obj = { code: v('ti-f1'), operator: v('ti-f2') };
+                const obj = { code: v('ti-f1'), operator: v('ti-f2'), schedule: idx >= 0 ? (td.trains[idx].schedule || []) : [] };
                 if (idx >= 0) td.trains[idx] = obj; else td.trains.push(obj);
             } else if (kind === 'trainStation') {
                 const obj = { province: v('ti-f1'), name: v('ti-f2'), code: v('ti-f3') };
@@ -2555,6 +2628,216 @@
             }
 
             renderMetroPassesUI();
+            renderData();
+            await syncKeHoachMaster({ transportData: td });
+        }
+        // ================= CHI TIẾT ĐOÀN TÀU & MUA VÉ TÀU HỎA (HỖ TRỢ) =================
+        let curTrainDetailIdx = -1;
+
+        function openTrainDetailModal(idx) {
+            curTrainDetailIdx = idx;
+            const td = ensureTD();
+            const t = td.trains[idx];
+            if (!t) return;
+            if (!Array.isArray(t.schedule)) t.schedule = [];
+            document.getElementById(`train-detail-title`).innerText = `Lịch Trình Đoàn Tàu: ${t.code || ``} (${t.operator || ``})`;
+            const stOpts = (td.trainStations || []).map(s => `<option value="${s.name}">${s.name} (${s.code || s.province || ``})</option>`).join(``);
+            document.getElementById(`train-add-station-sel`).innerHTML = stOpts || `<option value="">-- Chưa có ga tàu --</option>`;
+            renderTrainScheduleUI();
+            document.getElementById(`modal-train-detail`).style.display = `block`;
+        }
+
+        function closeTrainDetailModal() {
+            document.getElementById(`modal-train-detail`).style.display = `none`;
+            curTrainDetailIdx = -1;
+        }
+
+        function addStationToTrainSchedule() {
+            if (curTrainDetailIdx < 0) return;
+            const stName = document.getElementById(`train-add-station-sel`).value;
+            if (!stName) return alert(`Vui lòng thêm Ga tàu ở mục "2. Danh sách Ga tàu" trước!`);
+            const t = ensureTD().trains[curTrainDetailIdx];
+            if (!Array.isArray(t.schedule)) t.schedule = [];
+            if (t.schedule.some(x => x.station === stName)) return alert(`Ga này đã có trong lịch trình!`);
+            t.schedule.push({ station: stName, time: `` });
+            renderTrainScheduleUI();
+        }
+
+        function editTrainStationTime(sIdx) {
+            const t = ensureTD().trains[curTrainDetailIdx];
+            if (!t || !t.schedule[sIdx]) return;
+            const lbl = sIdx === 0 ? `Thời gian xuất phát` : `Thời gian đến`;
+            const val = prompt(`Nhập ${lbl} tại ga ${t.schedule[sIdx].station} (HH:mm, VD: 08:30):`, t.schedule[sIdx].time || ``);
+            if (val === null) return;
+            t.schedule[sIdx].time = val.trim();
+            renderTrainScheduleUI();
+        }
+
+        function removeTrainScheduleStation(sIdx) {
+            const t = ensureTD().trains[curTrainDetailIdx];
+            if (!t) return;
+            t.schedule.splice(sIdx, 1);
+            renderTrainScheduleUI();
+        }
+
+        function renderTrainScheduleUI() {
+            const t = ensureTD().trains[curTrainDetailIdx];
+            const tb = document.getElementById(`train-schedule-tbody`);
+            if (!t || !tb) return;
+            const list = t.schedule || [];
+            tb.innerHTML = list.length === 0
+                ? `<tr><td colspan="4" style="color:#666; font-style:italic;">Chưa có ga nào trong lịch trình.</td></tr>`
+                : list.map((item, i) => `
+                    <tr style="cursor:pointer;" onclick="editTrainStationTime(${i})" title="Bấm để điền giờ">
+                        <td>${i + 1}</td>
+                        <td style="text-align:left; font-weight:bold;">${item.station} ${i === 0 ? `<small style="color:#0284c7;">(Ga đầu)</small>` : ``}</td>
+                        <td style="font-weight:bold; color:#d32f2f;">${item.time || `(Bấm nhập giờ)`}</td>
+                        <td onclick="event.stopPropagation();"><button type="button" class="btn-remove-row" onclick="removeTrainScheduleStation(${i})">X</button></td>
+                    </tr>`).join(``);
+        }
+
+        async function saveTrainDetailModal() {
+            const td = ensureTD();
+            closeTrainDetailModal();
+            renderTransportManager();
+            await syncKeHoachMaster({ transportData: td });
+        }
+
+        function renderTrainTicketsUI() {
+            const tb = document.getElementById(`tbody-t-train-ticket`);
+            if (!tb) return;
+            const list = Array.isArray(ensureTD().trainTickets) ? ensureTD().trainTickets : [];
+            tb.innerHTML = list.length === 0
+                ? `<tr><td colspan="9" style="color:#666; font-style:italic;">Chưa có lịch sử mua vé tàu nào.</td></tr>`
+                : list.map((tk, i) => `<tr>
+                    <td>${i + 1}</td>
+                    <td>${(tk.buyDate || ``).split(`-`).reverse().join(`/`)}</td>
+                    <td>${(tk.depDate || ``).split(`-`).reverse().join(`/`)}</td>
+                    <td><b>${tk.depTime || ``}</b></td>
+                    <td><b>${tk.trainCode || ``}</b></td>
+                    <td style="text-align:left;">${tk.fromSt} → ${tk.toSt}</td>
+                    <td>${tk.seatType || `Ghế`}</td>
+                    <td style="color:#d32f2f; font-weight:bold;">${tk.price || `0`} đ</td>
+                    <td><button type="button" class="btn-remove-row" style="padding:3px 7px;" onclick="deleteTrainTicket(${i})">X</button></td>
+                </tr>`).join(``);
+        }
+
+        function openBuyTrainTicketModal() {
+            const sts = ensureTD().trainStations || [];
+            if (sts.length < 2) return alert(`Vui lòng thêm ít nhất 2 Ga tàu ở mục "2. Danh sách Ga tàu" trước!`);
+            const opts = sts.map(s => `<option value="${s.name}">${s.name}</option>`).join(``);
+            const todayISO = formatToInputDate(getGMT7Date());
+            document.getElementById(`bt-buy-date`).value = todayISO;
+            document.getElementById(`bt-dep-date`).value = todayISO;
+            document.getElementById(`bt-from-st`).innerHTML = opts;
+            document.getElementById(`bt-to-st`).innerHTML = opts;
+            document.getElementById(`bt-dep-time`).value = ``;
+            document.getElementById(`bt-train-code`).value = ``;
+            document.getElementById(`bt-price`).value = ``;
+            document.getElementById(`modal-buy-train-ticket`).style.display = `block`;
+        }
+
+        function autoMatchTrainByTime() {
+            const fromSt = document.getElementById(`bt-from-st`).value;
+            const depTime = document.getElementById(`bt-dep-time`).value;
+            const out = document.getElementById(`bt-train-code`);
+            if (!fromSt || !depTime) { out.value = ``; return; }
+            const matched = (ensureTD().trains || []).find(t =>
+                Array.isArray(t.schedule) && t.schedule.some(s => s.station === fromSt && s.time === depTime)
+            );
+            out.value = matched ? `${matched.code} | ${matched.operator}` : `Không tìm thấy tàu khớp giờ`;
+        }
+
+        function pushTrainTrackItem(dateISO, itemObj) {
+            const p = dateISO.split(`-`);
+            const dObj = new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]));
+            if (getWeekKey(dObj) !== currentWeekKey) return;
+            const dKey = daysArr[(dObj.getDay() + 6) % 7];
+            const plannedLen = (weekData && weekData[dKey] && weekData[dKey][`dichuyen`]) ? weekData[dKey][`dichuyen`].length : 0;
+            let nextIdx = plannedLen;
+            if (trackingData[dKey] && trackingData[dKey][`dichuyen`]) {
+                const keys = Object.keys(trackingData[dKey][`dichuyen`]).map(Number).filter(n => !isNaN(n));
+                if (keys.length > 0 && Math.max(...keys) >= nextIdx) nextIdx = Math.max(...keys) + 1;
+            }
+            if (!trackingData[dKey]) trackingData[dKey] = {};
+            if (!trackingData[dKey][`dichuyen`]) trackingData[dKey][`dichuyen`] = {};
+            trackingData[dKey][`dichuyen`][nextIdx] = itemObj;
+            saveStatusToDB(dKey, `dichuyen`, nextIdx, itemObj);
+        }
+
+        async function confirmBuyTrainTicket() {
+            const td = ensureTD();
+            const buyDate = document.getElementById(`bt-buy-date`).value;
+            const depDate = document.getElementById(`bt-dep-date`).value;
+            const fromSt = document.getElementById(`bt-from-st`).value;
+            const toSt = document.getElementById(`bt-to-st`).value;
+            const depTime = document.getElementById(`bt-dep-time`).value;
+            const trainInfo = document.getElementById(`bt-train-code`).value;
+            const seatType = document.getElementById(`bt-seat-type`).value;
+            const priceStr = document.getElementById(`bt-price`).value.trim();
+            const priceNum = parseFloat(priceStr.replace(/,/g, ``)) || 0;
+
+            if (!buyDate || !depDate || !fromSt || !toSt || fromSt === toSt || !depTime || !priceStr) {
+                return alert(`Vui lòng nhập đầy đủ Ngày mua, Ngày đi, Ga đi/đến khác nhau, Giờ XP và Giá vé!`);
+            }
+            if (!trainInfo || trainInfo.includes(`Không tìm thấy`)) {
+                return alert(`Không tìm thấy Đoàn tàu khớp với Ga đi "${fromSt}" lúc ${depTime}.`);
+            }
+
+            const ticketId = `tt_` + Date.now();
+            const trainCode = trainInfo.split(` | `)[0];
+            if (!Array.isArray(td.trainTickets)) td.trainTickets = [];
+            td.trainTickets.push({
+                id: ticketId, buyDate, depDate, depTime, trainCode, trainInfo, fromSt, toSt, seatType, price: priceStr, priceNum
+            });
+
+            const baseTitle = `${fromSt} - ${toSt} (${depTime} | ${seatType})`;
+            if (buyDate === depDate) {
+                pushTrainTrackItem(buyDate, {
+                    isExtra: true, trainTicketId: ticketId,
+                    nd: baseTitle, dt: trainInfo, gia: priceNum.toString(), sl: 1, total: priceNum,
+                    count: 1, done: true, history: [priceNum.toString()], orig: { nd: baseTitle, dt: trainInfo }
+                });
+            } else {
+                pushTrainTrackItem(buyDate, {
+                    isExtra: true, trainTicketId: ticketId,
+                    nd: `Mua vé tàu: ${baseTitle} (Đi ${depDate.split(`-`).reverse().join(`/`)})`,
+                    dt: trainInfo, gia: priceNum.toString(), sl: 1, total: priceNum,
+                    count: 1, done: true, history: [priceNum.toString()],
+                    orig: { nd: `Mua vé tàu: ${baseTitle}`, dt: trainInfo }
+                });
+                pushTrainTrackItem(depDate, {
+                    isExtra: true, trainTicketId: ticketId,
+                    nd: baseTitle, dt: `${trainInfo} (Đã mua ${buyDate.split(`-`).reverse().join(`/`)})`,
+                    gia: `0`, sl: 1, total: 0, count: 0, done: false, history: [],
+                    orig: { nd: baseTitle, dt: trainInfo }
+                });
+            }
+
+            document.getElementById(`modal-buy-train-ticket`).style.display = `none`;
+            renderTrainTicketsUI();
+            renderData();
+            await syncKeHoachMaster({ transportData: td });
+            alert(`✅ Đã mua vé tàu ${trainCode} (${fromSt} → ${toSt}) và đồng bộ sang Kế Hoạch!`);
+        }
+
+        async function deleteTrainTicket(idx) {
+            if (!confirm(`Xóa vé tàu này?`)) return;
+            const td = ensureTD();
+            const removed = td.trainTickets.splice(idx, 1)[0];
+            if (removed && removed.id) {
+                daysArr.forEach(dKey => {
+                    const dcObj = trackingData[dKey] && trackingData[dKey][`dichuyen`];
+                    if (!dcObj) return;
+                    Object.keys(dcObj).forEach(k => {
+                        if (dcObj[k] && dcObj[k].trainTicketId === removed.id) {
+                            trackingData[dKey][`dichuyen`][k] = null;
+                            saveStatusToDB(dKey, `dichuyen`, k, null);
+                        }
+                    });
+                });
+            }
+            renderTrainTicketsUI();
             renderData();
             await syncKeHoachMaster({ transportData: td });
         }
@@ -3341,7 +3624,7 @@
                 type,
                 typeName: type === 'weekly' ? `Báo Cáo Tuần ${meta.tuan}` : `Tường Trình — ${dayLabel}`,
                 dayKey: dayKey || '',
-                timeStr: `${meta.printTime} \vert{}${meta.printDate}`,
+                timeStr: `${meta.printTime} | ${meta.printDate}`,
                 printTime: meta.printTime,
                 printDate: meta.printDate,
                 mslt: `${meta.tuan}-${meta.pVer}/${type === 'weekly' ? 'BC01' : 'TT01'}/TTQLDT-VPKHCT`, code: meta.code }; list.push(entry); trackingData._printHistory = list;  pendingSaves['_printHistory'] = list; setStatus("Đang lưu lịch sử in...", "orange"); clearTimeout(saveTimer); saveTimer = setTimeout(async () => { let payload = { ...pendingSaves }; pendingSaves = {}; try { await fetch(`${WRITE_API_BASE}${currentUserPhone}/${currentWeekKey}.json`, {
