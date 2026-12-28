@@ -1712,7 +1712,7 @@
             itemsToAdd.forEach(it => {
                 let newItem = {
                     isExtra: true, nd: it.nd, dt: it.dt, gia: it.price.toString(), sl: it.sl, total: it.total,
-                    count: 0, done: false, history: [], orig: { nd: it.nd, dt: it.dt }
+                    count: it.sl, done: true, history: Array(it.sl).fill(it.price.toString()), orig: { nd: it.nd, dt: it.dt }
                 };
                 trackingData[day][cat][nextIndex] = newItem;
                 saveStatusToDB(day, cat, nextIndex, newItem);
@@ -2740,7 +2740,10 @@
                         merged.forEach(obj => {
                             let item = obj.item; let index = obj.index;
                             let itemTotal = Number(item.total || 0);
-                            expectedTotals[cIdx] += itemTotal; totalExpected += itemTotal;
+                            if (!item.isExtra) {
+                                expectedTotals[cIdx] += itemTotal;
+                                totalExpected += itemTotal;
+                            }
 
                             let tData = trackingData[dayKey] && trackingData[dayKey][catKey] && trackingData[dayKey][catKey][index];
                             if (tData === true) {
