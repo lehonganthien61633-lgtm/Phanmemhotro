@@ -3177,7 +3177,23 @@
                     </tr>
                 `).join('');
             }
-
+            const pHist = getSupportPrintHistory();
+            let pHistRows = '';
+            if (pHist.length === 0) {
+                pHistRows = `<tr><td colspan="6" style="text-align:center; color:#666; font-style:italic; padding:12px;">Chưa có bản in nào trong tuần này.</td></tr>`;
+            } else {
+                for (let i = pHist.length - 1; i >= 0; i--) {
+                    const h = pHist[i];
+                    pHistRows += `<tr>
+                        <td>${i + 1}</td>
+                        <td style="font-weight:bold;">${h.timeStr || ''}</td>
+                        <td style="text-align:left;"><b>${h.typeName || ''}</b></td>
+                        <td style="font-size:13px;">${h.mslt || ''}</td>
+                        <td style="font-family:monospace;">${h.code || ''}</td>
+                        <td><button type="button" class="btn-sample" style="padding:5px 10px;" onclick="reprintSupportDoc(${i})">In Bản Sao</button></td>
+                    </tr>`;
+                }
+            }
             container.innerHTML = `
                 <div class="transport-card" style="margin-bottom:20px;">
                     <h3 style="margin-top:0; color:#2980b9; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
@@ -3228,6 +3244,24 @@
                         <button type="button" class="btn-sample" style="background:#c0392b; padding:10px 18px;" onclick="printAnomalyReport('${selDay}')">🖨️ In Bản Tường Trình</button>
                     </div>` : ''}
                 </div>
+                <div class="transport-card" style="margin-top:20px;">
+                    <h3 style="margin-top:0; color:#2c3e50; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                        📜 3. LỊCH SỬ IN BÁO CÁO & BẢN TƯỜNG TRÌNH
+                    </h3>
+                    <table class="modal-table" style="margin-top:0;">
+                        <thead>
+                            <tr>
+                                <th style="width:6%;">STT</th>
+                                <th style="width:20%;">Thời Gian In</th>
+                                <th style="width:24%;">Loại Bản In</th>
+                                <th style="width:22%;">MSLT</th>
+                                <th style="width:14%;">Mã Đối Soát</th>
+                                <th style="width:14%;">Hành Động</th>
+                            </tr>
+                        </thead>
+                        <tbody>${pHistRows}</tbody>
+                    </table>
+                </div>
             `;
         }
 
@@ -3254,7 +3288,7 @@
             };
         }
 
-        function buildOfficialPrintFooter(meta, signerTitle) {
+        function buildOfficialPrintFooter(meta, signerTitle, isReprint = false) {
             const { now, code } = meta;
             return `
                 <table style="width:100%; border:none; margin-top:28px; page-break-inside:avoid;">
@@ -3274,6 +3308,7 @@
                 <div style="text-align:center; margin-top:24px;">
                     Mã đối soát: <span style="margin-left:18px; font-family:monospace; letter-spacing:2px;">${code}</span>
                 </div>
+                ${isReprint ? `<div style="text-align:center; font-weight:bold; font-size:15px; margin-top:5px;">BẢN SAO</div><div style="text-align:center; font-size:11px; margin-top:3px;">Thời gian in lại: ${getGMT7Date().toLocaleString('vi-VN')}</div>` : ''}
                 <h3 style="text-align:center; text-transform:uppercase; font-size:13px; margin-top:10px;">
                     Phiếu kiểm toán bắt buộc phải được lưu trữ không hủy bỏ dưới mọi hình thức
                 </h3>
@@ -3290,9 +3325,59 @@
                 </div>
             `;
         }
+        function getSupportPrintHistory() {
+            const raw = trackingData && trackingData._printHistory;
+            if (!raw) return [];
+            return Array.isArray(raw) ? raw.filter(Boolean) : Object.values(raw).filter(Boolean);
+        }
 
-        function buildWeeklyReportHTML() {
+        function recordSupportPrint(type, dayKey = '') {
             const meta = getPrintMetaInfo();
+            const list = getSupportPrintHistory();
+            const dayIdx = daysArr.indexOf(dayKey);
+            const dayLabel = dayIdx >= 0 ? `${daysName[dayIdx]} (${getDateISOForDayKey(dayKey).split('-').reverse().join('/')})` : '';
+
+            const entry = {
+                type,
+                typeName: type === 'weekly' ? `Báo Cáo Tuần ${meta.tuan}` : `Tường Trình — ${dayLabel}`,
+                dayKey: dayKey || '',
+                timeStr: `${meta.printTime} \vert{}${meta.printDate}`,
+                printTime: meta.printTime,
+                printDate: meta.printDate,
+                mslt: `${meta.tuan}-${meta.pVer}/${type === 'weekly' ? 'BC01' : 'TT01'}/TTQLDT-VPKHCT`, code: meta.code }; list.push(entry); trackingData._printHistory = list;  pendingSaves['_printHistory'] = list; setStatus("Đang lưu lịch sử in...", "orange"); clearTimeout(saveTimer); saveTimer = setTimeout(async () => { let payload = { ...pendingSaves }; pendingSaves = {}; try { await fetch(`${WRITE_API_BASE}${currentUserPhone}/${currentWeekKey}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    setStatus("Đã lưu", "#2ecc71");
+                    setTimeout(() => setStatus(""), 2000);
+                } catch (e) {
+                    pendingSaves = { ...payload, ...pendingSaves };
+                    setStatus("Lỗi lưu DB", "red");
+                }
+            }, 400);
+            if (currentViewMode === 'print') renderData();
+        }
+
+        function reprintSupportDoc(idx) {
+            const list = getSupportPrintHistory();
+            const h = list[idx];
+            if (!h) return;
+            const baseMeta = getPrintMetaInfo();
+            const reprintMeta = {
+                ...baseMeta,
+                printTime: h.printTime || baseMeta.printTime,
+                printDate: h.printDate || baseMeta.printDate,
+                code: h.code || baseMeta.code
+            };
+            const html = h.type === 'weekly'
+                ? buildWeeklyReportHTML(reprintMeta, true)
+                : buildAnomalyReportHTML(h.dayKey, reprintMeta, true);
+            printViaIframe(html);
+        }
+
+        function buildWeeklyReportHTML(customMeta = null, isReprint = false) {
+          const meta = customMeta || getPrintMetaInfo();
             let expectedTotals = Array(catsArr.length).fill(0);
             let actualTotals = Array(catsArr.length).fill(0);
             let totalExpected = 0, totalActual = 0;
@@ -3425,12 +3510,12 @@
 
                 ${daysHtml}
 
-                ${buildOfficialPrintFooter(meta, 'Người lập báo cáo')}
+                ${buildOfficialPrintFooter(meta, 'Người lập báo cáo', isReprint)}
             </div>`;
         }
 
-        function buildAnomalyReportHTML(dayKey) {
-            const meta = getPrintMetaInfo();
+        function buildAnomalyReportHTML(dayKey, customMeta = null, isReprint = false) {
+          const meta = customMeta || getPrintMetaInfo();
             const stats = getDayStatsAndAnomalies(dayKey);
             const dayIdx = daysArr.indexOf(dayKey);
             const isoVN = getDateISOForDayKey(dayKey).split('-').reverse().join('/');
@@ -3497,7 +3582,7 @@
                     * Tôi xin cam đoan các nội dung tường trình trên là đúng sự thật và chịu trách nhiệm trước bộ phận Kế hoạch và Tài chánh trực thuộc TTQLDT.
                 </p>
 
-                ${buildOfficialPrintFooter(meta, 'Người viết tường trình')}
+                ${buildOfficialPrintFooter(meta, 'Người viết tường trình', isReprint)}
             </div>`;
         }
 
@@ -3530,35 +3615,47 @@
             doc.close();
             setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 300);
         }
-        function openPrintPreview(title, html, canPrint = true) {
+        let currentPreviewContext = null;
+
+        function openPrintPreview(title, html, canPrint = true, ctx = null) {
             currentPreviewHtml = html;
+            currentPreviewContext = ctx;
             document.getElementById('preview-modal-title').innerText = title;
             document.getElementById('print-preview-body').innerHTML = html;
             document.getElementById('btn-preview-do-print').style.display = canPrint ? 'block' : 'none';
             document.getElementById('modal-print-preview').style.display = 'block';
         }
         function closePrintPreview() { document.getElementById('modal-print-preview').style.display = 'none'; }
-        function printCurrentPreview() { printViaIframe(currentPreviewHtml); }
+        function printCurrentPreview() {
+            if (currentPreviewContext) {
+                recordSupportPrint(currentPreviewContext.type, currentPreviewContext.dayKey || '');
+            }
+            printViaIframe(currentPreviewHtml);
+        }
 
         function previewWeeklyReport() {
             const isSunday = getGMT7Date().getDay() === 0;
-            openPrintPreview('XEM TRƯỚC BÁO CÁO CHI TIÊU TUẦN', buildWeeklyReportHTML(), isSunday);
+            openPrintPreview('XEM TRƯỚC BÁO CÁO CHI TIÊU TUẦN', buildWeeklyReportHTML(), isSunday, { type: 'weekly' });
         }
         function printWeeklyReport() {
             if (getGMT7Date().getDay() !== 0) {
-                return alert('⚠️ Báo cáo chi tiêu tuần chỉ được phép in vào ngày Chúa nhật kết thúc tuần!\nBạn có thể bấm "Xem trước Báo Cáo" để kiểm tra trước.');
+                return alert(`⚠️ Báo cáo chi tiêu tuần chỉ được phép in vào ngày Chúa nhật kết thúc tuần!\nBạn có thể bấm "Xem trước Báo Cáo" để kiểm tra trước.`);
             }
-            printViaIframe(buildWeeklyReportHTML());
+            const html = buildWeeklyReportHTML();
+            recordSupportPrint('weekly');
+            printViaIframe(html);
         }
 
         function previewAnomalyReport(dayKey) {
-            openPrintPreview('XEM TRƯỚC BẢN TƯỜNG TRÌNH', buildAnomalyReportHTML(dayKey), true);
+            openPrintPreview('XEM TRƯỚC BẢN TƯỜNG TRÌNH', buildAnomalyReportHTML(dayKey), true, { type: 'anomaly', dayKey });
         }
         function printAnomalyReport(dayKey) {
             const stats = getDayStatsAndAnomalies(dayKey);
             const missing = stats.anomalies.some(a => !getAnomalyReason(a.key).trim());
-            if (missing && !confirm('Có khoản bất thường chưa nhập lý do. Bạn vẫn muốn in bản tường trình?')) return;
-            printViaIframe(buildAnomalyReportHTML(dayKey));
+            if (missing && !confirm(`Có khoản bất thường chưa nhập lý do. Bạn vẫn muốn in bản tường trình?`)) return;
+            const html = buildAnomalyReportHTML(dayKey);
+            recordSupportPrint('anomaly', dayKey);
+            printViaIframe(html);
         }
 
 // --- KẾT THÚC CHỈNH SỬA MODULE JAVASCRIPT ---
