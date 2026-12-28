@@ -3206,31 +3206,85 @@
             let actualTotals = Array(catsArr.length).fill(0);
             let totalExpected = 0, totalActual = 0;
             let dailyRows = '';
+            let detailedDailyHtml = '';
 
             daysArr.forEach((dayKey, dIdx) => {
                 let dPlan = 0, dAct = 0;
+                let daySpentRows = '';
+                let stt = 1;
+
                 catsArr.forEach((catKey, cIdx) => {
                     getMergedItems(dayKey, catKey).forEach(obj => {
                         let it = obj.item, idx = obj.index;
                         let tData = trackingData[dayKey]?.[catKey]?.[idx];
                         let pVal = it.isExtra ? 0 : (Number(it.total) || 0);
                         let aVal = 0;
-                        if (tData === true) aVal = Number(it.total) || 0;
-                        else if (tData && Array.isArray(tData.history)) aVal = tData.history.reduce((a, b) => a + Number(b || 0), 0);
+                        let spentCount = 0;
+
+                        if (tData === true) {
+                            aVal = Number(it.total) || 0;
+                            spentCount = Number(it.sl) || 1;
+                        } else if (tData && typeof tData === 'object') {
+                            if (Array.isArray(tData.history) && tData.history.length > 0) {
+                                aVal = tData.history.reduce((a, b) => a + Number(b || 0), 0);
+                            }
+                            spentCount = Number(tData.count) || 0;
+                        }
 
                         expectedTotals[cIdx] += pVal; totalExpected += pVal; dPlan += pVal;
                         actualTotals[cIdx] += aVal; totalActual += aVal; dAct += aVal;
+
+                        if (spentCount > 0) {
+                            let cleanNd = (tData?.customNd || it.nd || '').replace(/^Nộp quỹ:\s*/i, '');
+                            let itemDt = tData?.customDt || it.dt || '';
+                            let title = `${cleanNd}${itemDt ? ' | ' + itemDt : ''}`;
+                            let extraTag = it.isExtra ? ` <i style="font-size:11px; color:#b91c1c;">(Phát sinh)</i>` : ``;
+
+                            daySpentRows += `<tr>
+                                <td style="border:1px solid #000; padding:5px; text-align:center;">${stt++}</td>
+                                <td style="border:1px solid #000; padding:5px; text-align:center;">${catsName[cIdx]}</td>
+                                <td style="border:1px solid #000; padding:5px; text-align:left;">${title}${extraTag}</td>
+                                <td style="border:1px solid #000; padding:5px; text-align:center;">${spentCount}</td>
+                                <td style="border:1px solid #000; padding:5px; text-align:right; font-weight:bold;">${formatVND(aVal)}</td>
+                            </tr>`;
+                        }
                     });
                 });
+
                 let isoVN = getDateISOForDayKey(dayKey).split('-').reverse().join('/');
                 let diff = dPlan - dAct;
                 dailyRows += `<tr>
-                    <td style="text-align:center;">${daysName[dIdx]} (${isoVN})</td>
-                    <td style="text-align:right;">${formatVND(dPlan)}</td>
-                    <td style="text-align:right;">${formatVND(dAct)}</td>
-                    <td style="text-align:right; color:${diff >= 0 ? '#166534' : '#b91c1c'}; font-weight:bold;">${diff >= 0 ? '+' : ''}${formatVND(diff)}</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:center;">${daysName[dIdx]} (${isoVN})</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(dPlan)}</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(dAct)}</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:right; color:${diff >= 0 ? '#166534' : '#b91c1c'}; font-weight:bold;">${diff >= 0 ? '+' : ''}${formatVND(diff)}</td>
                 </tr>`;
+
+                if (daySpentRows) {
+                    detailedDailyHtml += `
+                        <div style="margin-bottom:14px; page-break-inside:avoid;">
+                            <div style="font-weight:bold; margin-bottom:4px; color:#1e3a5f;">
+                                • ${daysName[dIdx]} (${isoVN}) — Thực chi: ${formatVND(dAct)}
+                            </div>
+                            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                                <thead>
+                                    <tr>
+                                        <th style="border:1px solid #000; padding:5px; width:6%;">STT</th>
+                                        <th style="border:1px solid #000; padding:5px; width:16%;">Danh mục</th>
+                                        <th style="border:1px solid #000; padding:5px; width:48%;">Nội dung / Đối tượng</th>
+                                        <th style="border:1px solid #000; padding:5px; width:10%;">SL</th>
+                                        <th style="border:1px solid #000; padding:5px; width:20%;">Thực chi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${daySpentRows}</tbody>
+                            </table>
+                        </div>`;
+                }
             });
+
+            if (!detailedDailyHtml) {
+                detailedDailyHtml = `<p style="font-style:italic; color:#555;">Chưa có khoản chi nào được ghi nhận trong tuần này.</p>`;
+            }
 
             let now = getGMT7Date();
             let code = document.getElementById('display-code')?.innerText || '';
@@ -3270,8 +3324,8 @@
                         Chênh lệch tuần: <span style="color:${diffAll >= 0 ? '#166534' : '#b91c1c'};">${diffAll >= 0 ? 'Dư +' : 'Vượt '}${formatVND(Math.abs(diffAll))}</span>
                     </p>
 
-                    <h4 style="margin:14px 0 6px 0;">II. CHI TIẾT THEO NGÀY</h4>
-                    <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+                    <h4 style="margin:14px 0 6px 0;">II. TỔNG HỢP THEO NGÀY</h4>
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:18px;">
                         <thead>
                             <tr>
                                 <th style="border:1px solid #000; padding:6px;">Ngày</th>
@@ -3283,7 +3337,10 @@
                         <tbody>${dailyRows}</tbody>
                     </table>
 
-                    <div style="text-align:right; margin-top:25px;">
+                    <h4 style="margin:14px 0 8px 0;">III. CHI TIẾT CÁC KHOẢN ĐÃ CHI TỪNG NGÀY</h4>
+                    ${detailedDailyHtml}
+
+                    <div style="text-align:right; margin-top:25px; page-break-inside:avoid;">
                         Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}<br>
                         <b>Người lập báo cáo</b><br><br><br>
                     </div>
