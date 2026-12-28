@@ -343,6 +343,13 @@
         .metro-node-name { font-size: 14px; font-weight: bold; color: #0f172a; text-align: center; }
         .metro-arrow-h { font-size: 18px; font-weight: bold; color: #2563eb; user-select: none; }
         /* --- KẾT THÚC CHỈNH SỬA MODULE CSS --- */
+        .print-container { padding: 0 10px; font-family: "Times New Roman", Times, serif; color: #000; }
+        .p-table-kehoach { width: 100%; border-collapse: collapse; margin: 5px 0; border-top: 1.5px dashed #000; border-bottom: 1.5px dashed #000; }
+        .p-table-kehoach th, .p-table-kehoach td { border: none; padding: 4px 2px; text-align: center; font-size: 13px; }
+        .p-table-kehoach th { border-bottom: 1px dashed #000; background: transparent; }
+        .p-table-diengiai { width: 100%; border-collapse: collapse; margin-bottom: 5px; }
+        .p-table-diengiai td { padding: 3px 4px; border: none; font-size: 13px; }
+        .p-fund-table th, .p-fund-table td { border: 1px solid #000; padding: 5px; font-size: 13px; }
     </style>
 </head>
 <body>
@@ -355,7 +362,10 @@
             <label>SỐ ĐIỆN THOẠI</label>
             <input type="tel" id="login-phone" placeholder="Nhập SĐT..." value="0839578432">
 
-            <button class="btn-primary" onclick="handleLogin()">TIẾP TỤC</button>
+            <label>MẬT KHẨU</label>
+            <input type="password" id="login-pass" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') handleLogin()">
+
+            <button class="btn-primary" onclick="handleLogin()">ĐĂNG NHẬP</button>
             <p id="login-error" class="error-msg"></p>
             <div id="loading-overlay" style="display:none;">Đang kiểm tra dữ liệu...</div>
         </div>
@@ -933,6 +943,8 @@
         // CẤU HÌNH API
         const READ_API_BASE = "https://chitieu-b3a31-default-rtdb.asia-southeast1.firebasedatabase.app/kehoachData/";
         const WRITE_API_BASE = "https://dulieuchitieu-2ca4d-default-rtdb.firebaseio.com/trackingData/";
+        const AUTH_DB_URL = "https://chitieu-b3a31-default-rtdb.asia-southeast1.firebasedatabase.app/systemDB.json";
+        let currentUserName = "";
 
         let currentUserPhone = "";
         let userDataCache = null; 
@@ -971,30 +983,45 @@
         // Tự động Đăng nhập
         document.addEventListener("DOMContentLoaded", async function() {
             let savedPhone = localStorage.getItem('tracking_phone');
-            if (savedPhone) {
+            let savedPass = localStorage.getItem('tracking_pass');
+            if (savedPhone && savedPass) {
                 document.getElementById('login-phone').value = savedPhone;
-                await handleLogin(true); 
+                document.getElementById('login-pass').value = savedPass;
+                await handleLogin(true);
             }
         });
 
-        // Đăng nhập
+        // Đăng nhập (xác thực SĐT + Mật khẩu chung với Kế Hoạch)
         async function handleLogin(isAuto = false) {
             const phone = document.getElementById('login-phone').value.trim();
-            if (!phone) return showError("login-error", "Vui lòng nhập SĐT!");
-            
+            const pass = document.getElementById('login-pass').value;
+            if (!phone || !pass) return showError("login-error", "Vui lòng nhập đầy đủ SĐT và Mật khẩu!");
+
             document.getElementById('login-error').style.display = 'none';
             document.getElementById('loading-overlay').style.display = 'flex';
 
             try {
-                let res = await fetch(`${READ_API_BASE}${phone}.json`);
+                // 1. Xác thực tài khoản từ systemDB của Kế Hoạch
+                let authRes = await fetch(AUTH_DB_URL, { cache: "no-store" });
+                let authData = await authRes.json();
+                let users = (authData && authData.users) ? authData.users : {};
+                if (!users[phone] || users[phone].password !== pass) {
+                    localStorage.removeItem('tracking_pass');
+                    return showError("login-error", "Sai số điện thoại hoặc mật khẩu!");
+                }
+                currentUserName = users[phone].name || phone;
+
+                // 2. Tải dữ liệu Kế Hoạch của tài khoản
+                let res = await fetch(`${READ_API_BASE}${phone}.json`, { cache: "no-store" });
                 let data = await res.json();
                 if (!data) {
-                    localStorage.removeItem('tracking_phone');
-                    return showError("login-error", "Tài khoản này chưa tồn tại dữ liệu!");
+                    return showError("login-error", "Tài khoản này chưa có dữ liệu Kế Hoạch!");
                 }
 
-                userDataCache = data; currentUserPhone = phone;
+                userDataCache = data;
+                currentUserPhone = phone;
                 localStorage.setItem('tracking_phone', phone);
+                localStorage.setItem('tracking_pass', pass);
 
                 let autoValidCode = null;
                 let realCurrentWeekKey = getWeekKey(getGMT7Date());
@@ -1007,7 +1034,7 @@
                         if (dateParts.length >= 3) {
                             let ticketWeekKey = `${dateParts[0]}-${String(h.week).padStart(2, '0')}`;
                             if (ticketWeekKey === realCurrentWeekKey) {
-                                autoValidCode = h.asciiCode; break; 
+                                autoValidCode = h.asciiCode; break;
                             }
                         }
                     }
@@ -1015,14 +1042,14 @@
 
                 document.getElementById('loading-overlay').style.display = 'none';
                 document.getElementById('login-screen').style.display = 'none';
-                
+
                 if (autoValidCode) {
                     document.getElementById('login-code').value = autoValidCode;
                     await handleVerifyCode(true);
                 } else {
                     document.getElementById('verify-screen').style.display = 'flex';
-                    document.getElementById('display-phone-verify').innerText = phone;
-                    document.getElementById('login-code').value = ""; 
+                    document.getElementById('display-phone-verify').innerText = `${currentUserName} (${phone})`;
+                    document.getElementById('login-code').value = "";
                 }
             } catch (err) { showError("login-error", "Lỗi kết nối đến Server!"); }
         }
@@ -1068,11 +1095,14 @@
         }
 
         function backToLogin() {
-            currentUserPhone = ""; userDataCache = null; localStorage.removeItem('tracking_phone');
+            currentUserPhone = ""; currentUserName = ""; userDataCache = null;
+            localStorage.removeItem('tracking_phone');
+            localStorage.removeItem('tracking_pass');
             document.getElementById('verify-error').style.display = 'none';
             document.getElementById('verify-screen').style.display = 'none';
             document.getElementById('login-screen').style.display = 'flex';
             document.getElementById('login-phone').value = "";
+            document.getElementById('login-pass').value = "";
         }
         function backToVerify() {
             currentWeekKey = ""; weekData = null;
@@ -3201,25 +3231,87 @@
             `;
         }
 
+        function getPrintMetaInfo() {
+            const now = getGMT7Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mo = String(now.getMonth() + 1).padStart(2, '0');
+            const yy = now.getFullYear();
+
+            const code = document.getElementById('display-code')?.innerText?.trim() || '';
+            const hist = (userDataCache?.printHistory || []).find(h => h.asciiCode === code);
+            const tuan = hist?.week || (currentWeekKey.split('-')[1] || '');
+            const pVer = hist?.pVer || 0;
+            const tuNgayVN = getDateISOForDayKey('thu-2').split('-').reverse().join('/');
+            const denNgayVN = getDateISOForDayKey('chua-nhat').split('-').reverse().join('/');
+
+            return {
+                now, code, tuan, pVer, tuNgayVN, denNgayVN,
+                printTime: `${hh}:${mm}:${ss}`,
+                printDate: `${dd}/${mo}/${yy}`
+            };
+        }
+
+        function buildOfficialPrintFooter(meta, signerTitle) {
+            const { now, code } = meta;
+            return `
+                <table style="width:100%; border:none; margin-top:28px; page-break-inside:avoid;">
+                    <tr>
+                        <td style="border:none; text-align:left; width:50%; vertical-align:top;">
+                            <span style="font-weight:bold;">- Nơi lưu:</span><br>
+                            &nbsp;&nbsp;&nbsp;&nbsp;+ Phòng hồ sơ<br>
+                            &nbsp;&nbsp;&nbsp;&nbsp;+ VT
+                        </td>
+                        <td style="border:none; text-align:center; width:50%; vertical-align:top;">
+                            Saigon, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}<br>
+                            <span style="font-weight:bold;">${signerTitle}</span><br><br><br><br>
+                        </td>
+                    </tr>
+                </table>
+
+                <div style="text-align:center; margin-top:24px;">
+                    Mã đối soát: <span style="margin-left:18px; font-family:monospace; letter-spacing:2px;">${code}</span>
+                </div>
+                <h3 style="text-align:center; text-transform:uppercase; font-size:13px; margin-top:10px;">
+                    Phiếu kiểm toán bắt buộc phải được lưu trữ không hủy bỏ dưới mọi hình thức
+                </h3>
+
+                <div style="margin-top:18px; padding-top:14px; border-top:1px solid #000; text-align:center; -webkit-print-color-adjust:exact;">
+                    <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+                        <img src="Logo.png" alt="[LOGO]" style="height:56px; display:inline-block;">
+                        <span style="font-size:14px; font-weight:bold; color:#000;">Copyright © 2026 Thiên Trường Software. All rights reserved.</span>
+                    </div>
+                    <div style="margin-top:8px; font-size:11px; color:#000;">
+                        Established March 22, 2026 | Saigon, Vietnam | https://lehonganthien61633-lgtm.github.io/kiemtoan/<br>
+                        <span style="font-style:italic;">Bản quyền thuộc về Thiên Trường Software</span>
+                    </div>
+                </div>
+            `;
+        }
+
         function buildWeeklyReportHTML() {
+            const meta = getPrintMetaInfo();
             let expectedTotals = Array(catsArr.length).fill(0);
             let actualTotals = Array(catsArr.length).fill(0);
             let totalExpected = 0, totalActual = 0;
-            let dailyRows = '';
-            let detailedDailyHtml = '';
+            let daysHtml = '';
 
             daysArr.forEach((dayKey, dIdx) => {
                 let dPlan = 0, dAct = 0;
-                let daySpentRows = '';
-                let stt = 1;
+                let catPlanCells = '', catActCells = '';
+                let dayDetailRows = '';
 
                 catsArr.forEach((catKey, cIdx) => {
+                    let cPlan = 0, cAct = 0;
+                    let itemRows = '';
+
                     getMergedItems(dayKey, catKey).forEach(obj => {
                         let it = obj.item, idx = obj.index;
                         let tData = trackingData[dayKey]?.[catKey]?.[idx];
                         let pVal = it.isExtra ? 0 : (Number(it.total) || 0);
-                        let aVal = 0;
-                        let spentCount = 0;
+                        let aVal = 0, spentCount = 0;
 
                         if (tData === true) {
                             aVal = Number(it.total) || 0;
@@ -3231,6 +3323,7 @@
                             spentCount = Number(tData.count) || 0;
                         }
 
+                        cPlan += pVal; cAct += aVal;
                         expectedTotals[cIdx] += pVal; totalExpected += pVal; dPlan += pVal;
                         actualTotals[cIdx] += aVal; totalActual += aVal; dAct += aVal;
 
@@ -3238,169 +3331,205 @@
                             let cleanNd = (tData?.customNd || it.nd || '').replace(/^Nộp quỹ:\s*/i, '');
                             let itemDt = tData?.customDt || it.dt || '';
                             let title = `${cleanNd}${itemDt ? ' | ' + itemDt : ''}`;
-                            let extraTag = it.isExtra ? ` <i style="font-size:11px; color:#b91c1c;">(Phát sinh)</i>` : ``;
-
-                            daySpentRows += `<tr>
-                                <td style="border:1px solid #000; padding:5px; text-align:center;">${stt++}</td>
-                                <td style="border:1px solid #000; padding:5px; text-align:center;">${catsName[cIdx]}</td>
-                                <td style="border:1px solid #000; padding:5px; text-align:left;">${title}${extraTag}</td>
-                                <td style="border:1px solid #000; padding:5px; text-align:center;">${spentCount}</td>
-                                <td style="border:1px solid #000; padding:5px; text-align:right; font-weight:bold;">${formatVND(aVal)}</td>
+                            let extraTag = it.isExtra ? ` <i>(Phát sinh)</i>` : ``;
+                            itemRows += `<tr>
+                                <td style="padding-left:20px; text-align:left;">+ ${title}${extraTag}</td>
+                                <td style="width:1%; text-align:right; white-space:nowrap; padding-left:12px;">${formatVND(pVal)}</td>
+                                <td style="width:1%; text-align:center; white-space:nowrap; padding-left:12px;">${spentCount}</td>
+                                <td style="width:1%; text-align:right; white-space:nowrap; padding-left:12px; font-weight:bold;">${formatVND(aVal)}</td>
                             </tr>`;
                         }
                     });
+
+                    catPlanCells += `<td style="text-align:right;">${formatVND(cPlan)}</td>`;
+                    catActCells += `<td style="text-align:right; font-weight:bold;">${formatVND(cAct)}</td>`;
+
+                    if (itemRows) {
+                        dayDetailRows += `<tr>
+                            <td colspan="4" style="text-align:left; font-weight:bold; padding-top:6px; padding-bottom:2px;">
+                                - ${catsName[cIdx]}: <span style="margin-left:16px;">${formatVND(cAct)}</span>
+                            </td>
+                        </tr>${itemRows}`;
+                    }
                 });
 
                 let isoVN = getDateISOForDayKey(dayKey).split('-').reverse().join('/');
-                let diff = dPlan - dAct;
-                dailyRows += `<tr>
-                    <td style="border:1px solid #000; padding:6px; text-align:center;">${daysName[dIdx]} (${isoVN})</td>
-                    <td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(dPlan)}</td>
-                    <td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(dAct)}</td>
-                    <td style="border:1px solid #000; padding:6px; text-align:right; color:${diff >= 0 ? '#166534' : '#b91c1c'}; font-weight:bold;">${diff >= 0 ? '+' : ''}${formatVND(diff)}</td>
-                </tr>`;
-
-                if (daySpentRows) {
-                    detailedDailyHtml += `
-                        <div style="margin-bottom:14px; page-break-inside:avoid;">
-                            <div style="font-weight:bold; margin-bottom:4px; color:#1e3a5f;">
-                                • ${daysName[dIdx]} (${isoVN}) — Thực chi: ${formatVND(dAct)}
-                            </div>
-                            <table style="width:100%; border-collapse:collapse; font-size:13px;">
-                                <thead>
-                                    <tr>
-                                        <th style="border:1px solid #000; padding:5px; width:6%;">STT</th>
-                                        <th style="border:1px solid #000; padding:5px; width:16%;">Danh mục</th>
-                                        <th style="border:1px solid #000; padding:5px; width:48%;">Nội dung / Đối tượng</th>
-                                        <th style="border:1px solid #000; padding:5px; width:10%;">SL</th>
-                                        <th style="border:1px solid #000; padding:5px; width:20%;">Thực chi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>${daySpentRows}</tbody>
-                            </table>
-                        </div>`;
-                }
-            });
-
-            if (!detailedDailyHtml) {
-                detailedDailyHtml = `<p style="font-style:italic; color:#555;">Chưa có khoản chi nào được ghi nhận trong tuần này.</p>`;
-            }
-
-            let now = getGMT7Date();
-            let code = document.getElementById('display-code')?.innerText || '';
-            let diffAll = totalExpected - totalActual;
-
-            return `
-                <div style="font-family:'Times New Roman', serif; color:#000; line-height:1.5;">
-                    <h2 style="text-align:center; margin:0; text-transform:uppercase;">BÁO CÁO CHI TIÊU TUẦN ${currentWeekKey}</h2>
-                    <p style="text-align:center; margin:4px 0 16px 0; font-size:13px;">
-                        Mã đối soát bản in: <b>${code}</b> | Tài khoản: <b>${currentUserPhone}</b>
-                    </p>
-
-                    <h4 style="margin:10px 0 6px 0;">I. TỔNG HỢP THEO DANH MỤC</h4>
-                    <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
+                daysHtml += `
+                    <div style="border-top:1.5px dashed #000; margin:18px 0;"></div>
+                    <div style="text-align:center; margin-bottom:8px; font-weight:bold; font-size:15px;">${daysName[dIdx]} - ${isoVN}</div>
+                    <div style="font-weight:bold; margin-bottom:4px;">* Tổng hợp ngày</div>
+                    <table class="p-table-kehoach">
                         <thead>
-                            <tr>
-                                <th style="border:1px solid #000; padding:6px;">Chỉ tiêu</th>
-                                ${catsName.map(c => `<th style="border:1px solid #000; padding:6px;">${c}</th>`).join('')}
-                                <th style="border:1px solid #000; padding:6px;">TỔNG CỘNG</th>
-                            </tr>
+                            <tr><th>Chỉ tiêu</th>${catsName.map(c => `<th>${c}</th>`).join('')}</tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td style="border:1px solid #000; padding:6px; font-weight:bold;">Dự kiến</td>
-                                ${expectedTotals.map(v => `<td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(v)}</td>`).join('')}
-                                <td style="border:1px solid #000; padding:6px; text-align:right; font-weight:bold;">${formatVND(totalExpected)}</td>
-                            </tr>
-                            <tr>
-                                <td style="border:1px solid #000; padding:6px; font-weight:bold;">Thực chi</td>
-                                ${actualTotals.map(v => `<td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(v)}</td>`).join('')}
-                                <td style="border:1px solid #000; padding:6px; text-align:right; font-weight:bold;">${formatVND(totalActual)}</td>
-                            </tr>
+                            <tr><td style="font-weight:bold;">Dự kiến</td>${catPlanCells}</tr>
+                            <tr><td style="font-weight:bold;">Thực chi</td>${catActCells}</tr>
                         </tbody>
                     </table>
+                    <div style="margin-top:4px; font-weight:bold;">
+                        * Tổng dự kiến: ${formatVND(dPlan)} &nbsp;|&nbsp; Tổng thực chi: ${formatVND(dAct)}
+                    </div>
+                    ${dayDetailRows ? `
+                        <div style="font-weight:bold; margin:8px 0 4px 0;">* Diễn giải thực chi</div>
+                        <table class="p-table-diengiai">${dayDetailRows}</table>
+                    ` : ''}
+                `;
+            });
 
-                    <p style="font-weight:bold; text-align:right;">
-                        Chênh lệch tuần: <span style="color:${diffAll >= 0 ? '#166534' : '#b91c1c'};">${diffAll >= 0 ? 'Dư +' : 'Vượt '}${formatVND(Math.abs(diffAll))}</span>
-                    </p>
+            const diffAll = totalExpected - totalActual;
+            return `
+            <div class="print-container">
+                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:10px;">
+                    <div>Mẫu số: BC01/TTQLDT-VPKHCT</div>
+                    <div>Cập nhật ngày: 15/03/2026</div>
+                </div>
 
-                    <h4 style="margin:14px 0 6px 0;">II. TỔNG HỢP THEO NGÀY</h4>
-                    <table style="width:100%; border-collapse:collapse; margin-bottom:18px;">
-                        <thead>
-                            <tr>
-                                <th style="border:1px solid #000; padding:6px;">Ngày</th>
-                                <th style="border:1px solid #000; padding:6px;">Dự kiến chi</th>
-                                <th style="border:1px solid #000; padding:6px;">Thực tế chi</th>
-                                <th style="border:1px solid #000; padding:6px;">Chênh lệch</th>
-                            </tr>
-                        </thead>
-                        <tbody>${dailyRows}</tbody>
-                    </table>
-
-                    <h4 style="margin:14px 0 8px 0;">III. CHI TIẾT CÁC KHOẢN ĐÃ CHI TỪNG NGÀY</h4>
-                    ${detailedDailyHtml}
-
-                    <div style="text-align:right; margin-top:25px; page-break-inside:avoid;">
-                        Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}<br>
-                        <b>Người lập báo cáo</b><br><br><br>
+                <div style="border-bottom:2px solid #000; padding-bottom:14px; margin-bottom:20px;">
+                    <div style="font-size:18px; font-weight:bold;">MSLT: ${meta.tuan}-${meta.pVer}/BC01/TTQLDT-VPKHCT</div>
+                    <div style="margin-top:5px;">Thời gian in: <span style="margin-left:18px;">${meta.printTime} | ${meta.printDate}</span></div>
+                    <div style="margin-top:10px; font-style:italic; line-height:1.6;">
+                        ☑ Báo cáo tổng kết thực hiện kế hoạch chi tiêu tuần ${meta.tuan}<br>
+                        ☑ Kỳ áp dụng: từ ngày ${meta.tuNgayVN} đến ngày ${meta.denNgayVN}
                     </div>
                 </div>
-            `;
+
+                <h2 style="text-align:center; text-transform:uppercase; font-weight:bold; letter-spacing:2px; font-size:22px; margin-bottom:20px;">
+                    BÁO CÁO CHI TIÊU TUẦN
+                </h2>
+
+                <div style="display:flex; justify-content:space-between; margin-bottom:18px; font-size:15px;">
+                    <div style="flex:1; line-height:1.6;">
+                        <b>Người thực hiện:</b> ${currentUserName || currentUserPhone}<br>
+                        <b>Tài khoản (SĐT):</b> ${currentUserPhone}<br>
+                        <b>Chênh lệch tuần:</b> <span style="font-weight:bold;">${diffAll >= 0 ? 'Dư +' : 'Vượt '}${formatVND(Math.abs(diffAll))}</span>
+                    </div>
+                    <div style="flex:1; text-align:right; line-height:1.6;">
+                        <b>Tuần: ${meta.tuan}</b><br>
+                        Từ ngày: ${meta.tuNgayVN} đến ngày ${meta.denNgayVN}<br>
+                        <b>Tổng dự kiến:</b> ${formatVND(totalExpected)}<br>
+                        <b>Tổng thực chi:</b> <span style="font-size:16px; font-weight:bold;">${formatVND(totalActual)}</span>
+                    </div>
+                </div>
+
+                <div style="font-weight:bold; margin-bottom:4px;">* Tổng hợp toàn tuần theo danh mục</div>
+                <table class="p-table-kehoach">
+                    <thead>
+                        <tr><th>Chỉ tiêu</th>${catsName.map(c => `<th>${c}</th>`).join('')}</tr>
+                    </thead>
+                    <tbody>
+                        <tr><td style="font-weight:bold;">Dự kiến</td>${expectedTotals.map(v => `<td style="text-align:right;">${formatVND(v)}</td>`).join('')}</tr>
+                        <tr><td style="font-weight:bold;">Thực chi</td>${actualTotals.map(v => `<td style="text-align:right; font-weight:bold;">${formatVND(v)}</td>`).join('')}</tr>
+                    </tbody>
+                </table>
+
+                ${daysHtml}
+
+                ${buildOfficialPrintFooter(meta, 'Người lập báo cáo')}
+            </div>`;
         }
 
         function buildAnomalyReportHTML(dayKey) {
+            const meta = getPrintMetaInfo();
             const stats = getDayStatsAndAnomalies(dayKey);
             const dayIdx = daysArr.indexOf(dayKey);
             const isoVN = getDateISOForDayKey(dayKey).split('-').reverse().join('/');
-            const now = getGMT7Date();
-            const code = document.getElementById('display-code')?.innerText || '';
 
             const rows = stats.anomalies.map((a, i) => `
                 <tr>
                     <td style="border:1px solid #000; padding:6px; text-align:center;">${i + 1}</td>
-                    <td style="border:1px solid #000; padding:6px;"><b>${a.catName}</b>: ${a.title}</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:left;"><b>${a.catName}</b>: ${a.title}</td>
                     <td style="border:1px solid #000; padding:6px; text-align:center;">${a.type}</td>
                     <td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(a.planned)}</td>
                     <td style="border:1px solid #000; padding:6px; text-align:right; font-weight:bold;">${formatVND(a.actual)}</td>
-                    <td style="border:1px solid #000; padding:6px;">${getAnomalyReason(a.key) || '(Chưa ghi lý do)'}</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:left;">${getAnomalyReason(a.key) || '(Chưa ghi lý do)'}</td>
                 </tr>
             `).join('');
 
             return `
-                <div style="font-family:'Times New Roman', serif; color:#000; line-height:1.6;">
-                    <div style="text-align:center; font-weight:bold;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</div>
-                    <hr style="width:160px; margin:6px auto 14px auto; border:1px solid #000;">
-                    <h2 style="text-align:center; margin:0; text-transform:uppercase;">BẢN TƯỜNG TRÌNH CHI TIÊU BẤT THƯỜNG</h2>
-                    <p style="text-align:center; margin:4px 0 14px 0; font-size:13px;">
-                        Tuần: <b>${currentWeekKey}</b> | Ngày phát sinh: <b>${daysName[dayIdx]} (${isoVN})</b> | Mã đối soát: <b>${code}</b>
-                    </p>
-                    <p>
-                        - Tổng dự kiến chi trong ngày: <b>${formatVND(stats.plannedDay)}</b><br>
-                        - Tổng thực tế chi trong ngày: <b style="color:#b91c1c;">${formatVND(stats.actualDay)}</b>
-                    </p>
-                    <p style="font-weight:bold; margin-bottom:6px;">Danh sách các khoản chi phát sinh / vượt dự kiến và lý do:</p>
-                    <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
-                        <thead>
-                            <tr>
-                                <th style="border:1px solid #000; padding:6px; width:5%;">STT</th>
-                                <th style="border:1px solid #000; padding:6px; width:25%;">Nội dung khoản chi</th>
-                                <th style="border:1px solid #000; padding:6px; width:16%;">Phân loại</th>
-                                <th style="border:1px solid #000; padding:6px; width:12%;">Dự kiến</th>
-                                <th style="border:1px solid #000; padding:6px; width:12%;">Thực chi</th>
-                                <th style="border:1px solid #000; padding:6px; width:30%;">Lý do tường trình</th>
-                            </tr>
-                        </thead>
-                        <tbody>${rows}</tbody>
-                    </table>
-                    <p>Tôi xin cam đoan các nội dung tường trình trên là đúng sự thật.</p>
-                    <div style="text-align:right; margin-top:25px;">
-                        Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}<br>
-                        <b>Người viết tường trình</b><br><br><br>
+            <div class="print-container">
+                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:10px;">
+                    <div>Mẫu số: TT01/TTQLDT-VPKHCT</div>
+                    <div>Cập nhật ngày: 15/03/2026</div>
+                </div>
+
+                <div style="border-bottom:2px solid #000; padding-bottom:14px; margin-bottom:20px;">
+                    <div style="font-size:18px; font-weight:bold;">MSLT: ${meta.tuan}-${meta.pVer}/TT01/TTQLDT-VPKHCT</div>
+                    <div style="margin-top:5px;">Thời gian in: <span style="margin-left:18px;">${meta.printTime} | ${meta.printDate}</span></div>
+                    <div style="margin-top:10px; font-style:italic; line-height:1.6;">
+                        ☑ Biên bản tường trình chi phí phát sinh / vượt dự kiến kế hoạch tuần ${meta.tuan}<br>
+                        ☑ Ngày phát sinh: ${daysName[dayIdx]} - ${isoVN}
                     </div>
                 </div>
-            `;
+
+                <h2 style="text-align:center; text-transform:uppercase; font-weight:bold; letter-spacing:2px; font-size:21px; margin-bottom:20px;">
+                    BẢN TƯỜNG TRÌNH CHI PHÍ BẤT THƯỜNG
+                </h2>
+
+                <div style="display:flex; justify-content:space-between; margin-bottom:18px; font-size:15px;">
+                    <div style="flex:1; line-height:1.6;">
+                        <b>Người tường trình:</b> ${currentUserName || currentUserPhone}<br>
+                        <b>Tài khoản (SĐT):</b> ${currentUserPhone}
+                    </div>
+                    <div style="flex:1; text-align:right; line-height:1.6;">
+                        <b>Ngày phát sinh:</b> ${daysName[dayIdx]} (${isoVN})<br>
+                        <b>Tổng dự kiến ngày:</b> ${formatVND(stats.plannedDay)}<br>
+                        <b>Tổng thực chi ngày:</b> <span style="font-weight:bold;">${formatVND(stats.actualDay)}</span>
+                    </div>
+                </div>
+
+                <div style="font-weight:bold; margin-bottom:6px;">* Danh sách các khoản chi bất thường và lý do trình bày:</div>
+                <table class="p-fund-table" style="width:100%; border-collapse:collapse; margin-bottom:16px;">
+                    <thead>
+                        <tr>
+                            <th style="width:5%;">STT</th>
+                            <th style="width:26%;">Nội dung khoản chi</th>
+                            <th style="width:16%;">Phân loại</th>
+                            <th style="width:12%;">Dự kiến</th>
+                            <th style="width:12%;">Thực chi</th>
+                            <th style="width:29%;">Lý do tường trình</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+
+                <p style="font-style:italic; text-align:justify;">
+                    * Tôi xin cam đoan các nội dung tường trình trên là đúng sự thật và chịu trách nhiệm trước bộ phận Kế hoạch và Tài chánh trực thuộc TTQLDT.
+                </p>
+
+                ${buildOfficialPrintFooter(meta, 'Người viết tường trình')}
+            </div>`;
         }
 
+        function printViaIframe(innerHtml) {
+            let old = document.getElementById('support-print-frame');
+            if (old) old.remove();
+            let iframe = document.createElement('iframe');
+            iframe.id = 'support-print-frame';
+            iframe.style.position = 'fixed';
+            iframe.style.left = '-9999px';
+            iframe.style.width = '210mm';
+            iframe.style.height = '297mm';
+            iframe.style.border = '0';
+            document.body.appendChild(iframe);
+
+            let doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><base href="${window.location.href}"><style>
+                @page { size: A4; margin: 10mm 10mm; }
+                body { margin:0; padding:0; font-family:"Times New Roman", Times, serif; font-size:13px; color:#000; background:#fff; line-height:1.3; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+                .print-container { padding: 0 15mm; }
+                .p-table-kehoach { width:100%; border-collapse:collapse; margin:5px 0; border-top:1.5px dashed #000; border-bottom:1.5px dashed #000; }
+                .p-table-kehoach th, .p-table-kehoach td { border:none; padding:4px 2px; text-align:center; font-size:13px; }
+                .p-table-kehoach th { border-bottom:1px dashed #000; font-weight:bold; }
+                .p-table-diengiai { width:100%; border-collapse:collapse; margin-bottom:5px; table-layout:auto; }
+                .p-table-diengiai td { padding:3px 4px; border:none; font-size:13px; }
+                .p-fund-table th, .p-fund-table td { border:1px solid #000; padding:5px; font-size:13px; }
+                .p-fund-table th { background:#f2f2f2; font-weight:bold; text-align:center; }
+            </style></head><body>${innerHtml}</body></html>`);
+            doc.close();
+            setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 300);
+        }
         function openPrintPreview(title, html, canPrint = true) {
             currentPreviewHtml = html;
             document.getElementById('preview-modal-title').innerText = title;
@@ -3432,23 +3561,6 @@
             printViaIframe(buildAnomalyReportHTML(dayKey));
         }
 
-        function printViaIframe(innerHtml) {
-            let old = document.getElementById('support-print-frame');
-            if (old) old.remove();
-            let iframe = document.createElement('iframe');
-            iframe.id = 'support-print-frame';
-            iframe.style.position = 'fixed';
-            iframe.style.left = '-9999px';
-            iframe.style.width = '210mm';
-            iframe.style.height = '297mm';
-            document.body.appendChild(iframe);
-
-            let doc = iframe.contentWindow.document;
-            doc.open();
-            doc.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><style>@page{size:A4;margin:15mm;} body{margin:0;padding:0;font-family:"Times New Roman",serif;font-size:14px;}</style></head><body>${innerHtml}</body></html>`);
-            doc.close();
-            setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 250);
-        }
 // --- KẾT THÚC CHỈNH SỬA MODULE JAVASCRIPT ---
     </script>
 </body>
