@@ -3019,6 +3019,38 @@
         // ================= MODULE IN ẤN: BÁO CÁO TUẦN & BẢN TƯỜNG TRÌNH =================
         let anomalyReasonsCache = {};
         let currentPreviewHtml = "";
+        function getAnomalyReason(key) {
+            if (trackingData && trackingData._anomalyReasons && trackingData._anomalyReasons[key] !== undefined) {
+                return trackingData._anomalyReasons[key];
+            }
+            return anomalyReasonsCache[key] || '';
+        }
+
+        function saveAnomalyReason(key, val) {
+            if (!trackingData._anomalyReasons) trackingData._anomalyReasons = {};
+            trackingData._anomalyReasons[key] = val;
+            anomalyReasonsCache[key] = val;
+
+            pendingSaves[`_anomalyReasons/${key}`] = val;
+            setStatus("Đang lưu lý do...", "orange");
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(async () => {
+                let payload = { ...pendingSaves };
+                pendingSaves = {};
+                try {
+                    await fetch(`${WRITE_API_BASE}${currentUserPhone}/${currentWeekKey}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    setStatus("Đã lưu", "#2ecc71");
+                    setTimeout(() => setStatus(""), 2000);
+                } catch (e) {
+                    pendingSaves = { ...payload, ...pendingSaves };
+                    setStatus("Lỗi lưu DB", "red");
+                }
+            }, 600);
+        }
 
         function getDayStatsAndAnomalies(dayKey) {
             let plannedDay = 0, actualDay = 0;
@@ -3107,8 +3139,8 @@
                         <td style="text-align:right;">${formatVND(a.planned)}</td>
                         <td style="text-align:right; color:#c0392b; font-weight:bold;">${formatVND(a.actual)}<br><small>(+${formatVND(a.diff)})</small></td>
                         <td>
-                            <input type="text" value="${(anomalyReasonsCache[a.key] || '').replace(/"/g, '&quot;')}"
-                                oninput="anomalyReasonsCache['${a.key}'] = this.value"
+                            <input type="text" value="${getAnomalyReason(a.key).replace(/"/g, '&quot;')}"
+                                oninput="saveAnomalyReason('${a.key}', this.value)"
                                 placeholder="Nhập lý do chi..."
                                 style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:4px; box-sizing:border-box; font-family:inherit;">
                         </td>
@@ -3273,7 +3305,7 @@
                     <td style="border:1px solid #000; padding:6px; text-align:center;">${a.type}</td>
                     <td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(a.planned)}</td>
                     <td style="border:1px solid #000; padding:6px; text-align:right; font-weight:bold;">${formatVND(a.actual)}</td>
-                    <td style="border:1px solid #000; padding:6px;">${anomalyReasonsCache[a.key] || '(Chưa ghi lý do)'}</td>
+                    <td style="border:1px solid #000; padding:6px;">${getAnomalyReason(a.key) || '(Chưa ghi lý do)'}</td>
                 </tr>
             `).join('');
 
@@ -3338,7 +3370,7 @@
         }
         function printAnomalyReport(dayKey) {
             const stats = getDayStatsAndAnomalies(dayKey);
-            const missing = stats.anomalies.some(a => !(anomalyReasonsCache[a.key] || '').trim());
+            const missing = stats.anomalies.some(a => !getAnomalyReason(a.key).trim());
             if (missing && !confirm('Có khoản bất thường chưa nhập lý do. Bạn vẫn muốn in bản tường trình?')) return;
             printViaIframe(buildAnomalyReportHTML(dayKey));
         }
