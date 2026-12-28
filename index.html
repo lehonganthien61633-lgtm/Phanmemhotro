@@ -391,6 +391,7 @@
                 <button id="tab-pending" class="tab-btn active" onclick="switchView('pending')">CẦN CHI</button>
                 <button id="tab-history" class="tab-btn" onclick="switchView('history')">LỊCH SỬ</button>
                 <button id="tab-summary" class="tab-btn" onclick="switchView('summary')">TỔNG KẾT</button>
+                <button id="tab-print" class="tab-btn" onclick="switchView('print')">🖨️ IN ẤN</button>
             </div>
             
             <h3 style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; line-height: 1.5;">
@@ -914,6 +915,16 @@
             </div>
         </div>
 
+        <!-- MODAL XEM TRƯỚC BẢN IN -->
+        <div id="modal-print-preview" class="modal-wide" style="z-index: 1070;">
+            <div class="modal-wide-content" style="width: 900px;">
+                <span class="modal-close" onclick="closePrintPreview()">&times;</span>
+                <h3 id="preview-modal-title" style="text-align:center; margin-top:0; color:#2c3e50;">XEM TRƯỚC BẢN IN</h3>
+                <div id="print-preview-body" style="border:1px solid #cbd5e1; padding:20px; background:#fff; max-height:70vh; overflow-y:auto;"></div>
+                <button type="button" id="btn-preview-do-print" class="btn-save-wide" style="background:#2980b9;" onclick="printCurrentPreview()">🖨️ Tiến hành in</button>
+            </div>
+        </div>
+
         <!-- NÚT BÁNH RĂNG CẤU HÌNH & NÚT CỘNG -->
         <button id="fab-settings" onclick="openSettingsMenu()" title="Mẫu gốc & Quản lý Di chuyển / Ưu đãi" style="position: fixed; bottom: 102px; right: 30px; width: 54px; height: 54px; border-radius: 50%; background: #2c3e50; color: white; font-size: 26px; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; display: flex; z-index: 100; align-items: center; justify-content: center;">⚙️</button>
         <button id="fab-add" onclick="openAddModal()" style="position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #e74c3c; color: white; font-size: 35px; font-weight: bold; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; display: none; z-index: 100; align-items: center; justify-content: center; line-height: 1;">+</button>
@@ -1209,6 +1220,8 @@
             document.getElementById('tab-history').classList.toggle('active', mode === 'history');
             let tabSum = document.getElementById('tab-summary');
             if(tabSum) tabSum.classList.toggle('active', mode === 'summary');
+            let tabPr = document.getElementById('tab-print');
+            if(tabPr) tabPr.classList.toggle('active', mode === 'print');
             
             let fab = document.getElementById('fab-add');
             if (fab) fab.style.display = (mode === 'pending') ? 'flex' : 'none';
@@ -2727,6 +2740,10 @@
 
             let currentDayKey = getCurrentDayKey();
             let todayIndex = daysArr.indexOf(currentDayKey);
+            if (currentViewMode === 'print') {
+                renderPrintTab(container);
+                return;
+            }
 
             if (currentViewMode === 'summary') {
                 let expectedTotals = Array(catsArr.length).fill(0);
@@ -2998,6 +3015,350 @@
             } else {
                 container.innerHTML = finalHtml;
             }
+        }
+        // ================= MODULE IN ẤN: BÁO CÁO TUẦN & BẢN TƯỜNG TRÌNH =================
+        let anomalyReasonsCache = {};
+        let currentPreviewHtml = "";
+
+        function getDayStatsAndAnomalies(dayKey) {
+            let plannedDay = 0, actualDay = 0;
+            let anomalies = [];
+
+            catsArr.forEach((catKey, cIdx) => {
+                let merged = getMergedItems(dayKey, catKey);
+                merged.forEach(obj => {
+                    let item = obj.item, idx = obj.index;
+                    let tData = trackingData[dayKey]?.[catKey]?.[idx];
+                    let plannedVal = item.isExtra ? 0 : (Number(item.total) || 0);
+                    let actualVal = 0;
+
+                    if (tData === true) {
+                        actualVal = Number(item.total) || 0;
+                    } else if (tData && typeof tData === 'object') {
+                        if (Array.isArray(tData.history) && tData.history.length > 0) {
+                            actualVal = tData.history.reduce((a, b) => a + Number(b || 0), 0);
+                        }
+                    }
+
+                    plannedDay += plannedVal;
+                    actualDay += actualVal;
+
+                    let cleanNd = (tData?.customNd || item.nd || '').replace(/^Nộp quỹ:\s*/i, '');
+                    let itemDt = tData?.customDt || item.dt || '';
+                    let title = `${cleanNd}${itemDt ? ' | ' + itemDt : ''}`;
+
+                    // Chỉ coi là bất thường khi: (1) thêm khoản chi mới (isExtra) HOẶC (2) thực chi > dự kiến
+                    if (item.isExtra && actualVal > 0) {
+                        anomalies.push({
+                            key: `${dayKey}_${catKey}_${idx}`,
+                            catName: catsName[cIdx],
+                            title,
+                            type: 'Phát sinh ngoài kế hoạch',
+                            planned: 0,
+                            actual: actualVal,
+                            diff: actualVal
+                        });
+                    } else if (!item.isExtra && actualVal > plannedVal) {
+                        anomalies.push({
+                            key: `${dayKey}_${catKey}_${idx}`,
+                            catName: catsName[cIdx],
+                            title,
+                            type: 'Vượt mức dự kiến',
+                            planned: plannedVal,
+                            actual: actualVal,
+                            diff: actualVal - plannedVal
+                        });
+                    }
+                });
+            });
+
+            return {
+                plannedDay,
+                actualDay,
+                isDayOverBudget: actualDay > plannedDay,
+                anomalies
+            };
+        }
+
+        function renderPrintTab(container) {
+            const isSunday = getGMT7Date().getDay() === 0;
+            const todayKey = getCurrentDayKey();
+            const selDay = window._selectedAnomalyDay || todayKey;
+
+            const dayOpts = daysArr.map((d, i) => {
+                const iso = getDateISOForDayKey(d).split('-').reverse().join('/');
+                return `<option value="${d}" ${d === selDay ? 'selected' : ''}>${daysName[i]} (${iso})</option>`;
+            }).join('');
+
+            const stats = getDayStatsAndAnomalies(selDay);
+            const hasIssue = stats.isDayOverBudget || stats.anomalies.length > 0;
+
+            let anomalyRowsHtml = '';
+            if (!hasIssue) {
+                anomalyRowsHtml = `<tr><td colspan="6" style="text-align:center; color:#27ae60; font-weight:bold; padding:15px;">✅ Ngày này chi tiêu hoàn toàn bình thường, không có khoản bất thường cần tường trình.</td></tr>`;
+            } else if (stats.anomalies.length === 0) {
+                anomalyRowsHtml = `<tr><td colspan="6" style="text-align:center; color:#e67e22;">Tổng chi ngày vượt dự kiến nhưng không có dòng phát sinh lẻ.</td></tr>`;
+            } else {
+                anomalyRowsHtml = stats.anomalies.map((a, i) => `
+                    <tr>
+                        <td style="text-align:center;">${i + 1}</td>
+                        <td><b>${a.catName}</b><br>${a.title}</td>
+                        <td style="color:#c0392b; font-weight:bold;">${a.type}</td>
+                        <td style="text-align:right;">${formatVND(a.planned)}</td>
+                        <td style="text-align:right; color:#c0392b; font-weight:bold;">${formatVND(a.actual)}<br><small>(+${formatVND(a.diff)})</small></td>
+                        <td>
+                            <input type="text" value="${(anomalyReasonsCache[a.key] || '').replace(/"/g, '&quot;')}"
+                                oninput="anomalyReasonsCache['${a.key}'] = this.value"
+                                placeholder="Nhập lý do chi..."
+                                style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:4px; box-sizing:border-box; font-family:inherit;">
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            container.innerHTML = `
+                <div class="transport-card" style="margin-bottom:20px;">
+                    <h3 style="margin-top:0; color:#2980b9; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                        📊 1. BÁO CÁO CHI TIÊU TUẦN (${currentWeekKey})
+                    </h3>
+                    <p style="font-size:14px; color:#475569; margin:8px 0 14px 0;">
+                        * Chức năng in chính thức mở vào <b>Chúa nhật</b> kết thúc tuần. Bạn có thể bấm <b>Xem trước</b> bất cứ lúc nào để kiểm tra bản báo cáo dự kiến.
+                    </p>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn-sample" style="background:#0ea5e9; padding:10px 18px;" onclick="previewWeeklyReport()">👁️ Xem trước Báo Cáo</button>
+                        <button type="button" class="btn-sample" style="background:${isSunday ? '#27ae60' : '#94a3b8'}; padding:10px 18px;" onclick="printWeeklyReport()">
+                            🖨️ In Báo Cáo Tuần ${isSunday ? '' : '(Chỉ in vào Chúa nhật)'}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="transport-card">
+                    <h3 style="margin-top:0; color:#c0392b; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                        📝 2. BẢN TƯỜNG TRÌNH CHI TIÊU BẤT THƯỜNG
+                    </h3>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                        <label style="font-weight:bold;">Chọn ngày kiểm tra:</label>
+                        <select onchange="window._selectedAnomalyDay = this.value; renderData();" style="padding:7px 10px; border:1px solid #aaa; border-radius:5px; font-family:inherit; font-size:15px;">
+                            ${dayOpts}
+                        </select>
+                        <span style="font-size:14px; color:#334155;">
+                            Dự kiến: <b>${formatVND(stats.plannedDay)}</b> | Thực chi: <b style="color:${stats.isDayOverBudget ? '#c0392b' : '#27ae60'};">${formatVND(stats.actualDay)}</b>
+                        </span>
+                    </div>
+
+                    <table class="modal-table" style="margin-top:0;">
+                        <thead>
+                            <tr>
+                                <th style="width:5%;">STT</th>
+                                <th style="width:26%;">Khoản chi</th>
+                                <th style="width:15%;">Loại bất thường</th>
+                                <th style="width:12%;">Dự kiến</th>
+                                <th style="width:14%;">Thực chi</th>
+                                <th style="width:28%;">Lý do tường trình</th>
+                            </tr>
+                        </thead>
+                        <tbody>${anomalyRowsHtml}</tbody>
+                    </table>
+
+                    ${hasIssue ? `
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+                        <button type="button" class="btn-sample" style="background:#f39c12; padding:10px 18px;" onclick="previewAnomalyReport('${selDay}')">👁️ Xem trước Tường Trình</button>
+                        <button type="button" class="btn-sample" style="background:#c0392b; padding:10px 18px;" onclick="printAnomalyReport('${selDay}')">🖨️ In Bản Tường Trình</button>
+                    </div>` : ''}
+                </div>
+            `;
+        }
+
+        function buildWeeklyReportHTML() {
+            let expectedTotals = Array(catsArr.length).fill(0);
+            let actualTotals = Array(catsArr.length).fill(0);
+            let totalExpected = 0, totalActual = 0;
+            let dailyRows = '';
+
+            daysArr.forEach((dayKey, dIdx) => {
+                let dPlan = 0, dAct = 0;
+                catsArr.forEach((catKey, cIdx) => {
+                    getMergedItems(dayKey, catKey).forEach(obj => {
+                        let it = obj.item, idx = obj.index;
+                        let tData = trackingData[dayKey]?.[catKey]?.[idx];
+                        let pVal = it.isExtra ? 0 : (Number(it.total) || 0);
+                        let aVal = 0;
+                        if (tData === true) aVal = Number(it.total) || 0;
+                        else if (tData && Array.isArray(tData.history)) aVal = tData.history.reduce((a, b) => a + Number(b || 0), 0);
+
+                        expectedTotals[cIdx] += pVal; totalExpected += pVal; dPlan += pVal;
+                        actualTotals[cIdx] += aVal; totalActual += aVal; dAct += aVal;
+                    });
+                });
+                let isoVN = getDateISOForDayKey(dayKey).split('-').reverse().join('/');
+                let diff = dPlan - dAct;
+                dailyRows += `<tr>
+                    <td style="text-align:center;">${daysName[dIdx]} (${isoVN})</td>
+                    <td style="text-align:right;">${formatVND(dPlan)}</td>
+                    <td style="text-align:right;">${formatVND(dAct)}</td>
+                    <td style="text-align:right; color:${diff >= 0 ? '#166534' : '#b91c1c'}; font-weight:bold;">${diff >= 0 ? '+' : ''}${formatVND(diff)}</td>
+                </tr>`;
+            });
+
+            let now = getGMT7Date();
+            let code = document.getElementById('display-code')?.innerText || '';
+            let diffAll = totalExpected - totalActual;
+
+            return `
+                <div style="font-family:'Times New Roman', serif; color:#000; line-height:1.5;">
+                    <h2 style="text-align:center; margin:0; text-transform:uppercase;">BÁO CÁO CHI TIÊU TUẦN ${currentWeekKey}</h2>
+                    <p style="text-align:center; margin:4px 0 16px 0; font-size:13px;">
+                        Mã đối soát bản in: <b>${code}</b> | Tài khoản: <b>${currentUserPhone}</b>
+                    </p>
+
+                    <h4 style="margin:10px 0 6px 0;">I. TỔNG HỢP THEO DANH MỤC</h4>
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:14px;">
+                        <thead>
+                            <tr>
+                                <th style="border:1px solid #000; padding:6px;">Chỉ tiêu</th>
+                                ${catsName.map(c => `<th style="border:1px solid #000; padding:6px;">${c}</th>`).join('')}
+                                <th style="border:1px solid #000; padding:6px;">TỔNG CỘNG</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="border:1px solid #000; padding:6px; font-weight:bold;">Dự kiến</td>
+                                ${expectedTotals.map(v => `<td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(v)}</td>`).join('')}
+                                <td style="border:1px solid #000; padding:6px; text-align:right; font-weight:bold;">${formatVND(totalExpected)}</td>
+                            </tr>
+                            <tr>
+                                <td style="border:1px solid #000; padding:6px; font-weight:bold;">Thực chi</td>
+                                ${actualTotals.map(v => `<td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(v)}</td>`).join('')}
+                                <td style="border:1px solid #000; padding:6px; text-align:right; font-weight:bold;">${formatVND(totalActual)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p style="font-weight:bold; text-align:right;">
+                        Chênh lệch tuần: <span style="color:${diffAll >= 0 ? '#166534' : '#b91c1c'};">${diffAll >= 0 ? 'Dư +' : 'Vượt '}${formatVND(Math.abs(diffAll))}</span>
+                    </p>
+
+                    <h4 style="margin:14px 0 6px 0;">II. CHI TIẾT THEO NGÀY</h4>
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+                        <thead>
+                            <tr>
+                                <th style="border:1px solid #000; padding:6px;">Ngày</th>
+                                <th style="border:1px solid #000; padding:6px;">Dự kiến chi</th>
+                                <th style="border:1px solid #000; padding:6px;">Thực tế chi</th>
+                                <th style="border:1px solid #000; padding:6px;">Chênh lệch</th>
+                            </tr>
+                        </thead>
+                        <tbody>${dailyRows}</tbody>
+                    </table>
+
+                    <div style="text-align:right; margin-top:25px;">
+                        Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}<br>
+                        <b>Người lập báo cáo</b><br><br><br>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildAnomalyReportHTML(dayKey) {
+            const stats = getDayStatsAndAnomalies(dayKey);
+            const dayIdx = daysArr.indexOf(dayKey);
+            const isoVN = getDateISOForDayKey(dayKey).split('-').reverse().join('/');
+            const now = getGMT7Date();
+            const code = document.getElementById('display-code')?.innerText || '';
+
+            const rows = stats.anomalies.map((a, i) => `
+                <tr>
+                    <td style="border:1px solid #000; padding:6px; text-align:center;">${i + 1}</td>
+                    <td style="border:1px solid #000; padding:6px;"><b>${a.catName}</b>: ${a.title}</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:center;">${a.type}</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:right;">${formatVND(a.planned)}</td>
+                    <td style="border:1px solid #000; padding:6px; text-align:right; font-weight:bold;">${formatVND(a.actual)}</td>
+                    <td style="border:1px solid #000; padding:6px;">${anomalyReasonsCache[a.key] || '(Chưa ghi lý do)'}</td>
+                </tr>
+            `).join('');
+
+            return `
+                <div style="font-family:'Times New Roman', serif; color:#000; line-height:1.6;">
+                    <div style="text-align:center; font-weight:bold;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</div>
+                    <hr style="width:160px; margin:6px auto 14px auto; border:1px solid #000;">
+                    <h2 style="text-align:center; margin:0; text-transform:uppercase;">BẢN TƯỜNG TRÌNH CHI TIÊU BẤT THƯỜNG</h2>
+                    <p style="text-align:center; margin:4px 0 14px 0; font-size:13px;">
+                        Tuần: <b>${currentWeekKey}</b> | Ngày phát sinh: <b>${daysName[dayIdx]} (${isoVN})</b> | Mã đối soát: <b>${code}</b>
+                    </p>
+                    <p>
+                        - Tổng dự kiến chi trong ngày: <b>${formatVND(stats.plannedDay)}</b><br>
+                        - Tổng thực tế chi trong ngày: <b style="color:#b91c1c;">${formatVND(stats.actualDay)}</b>
+                    </p>
+                    <p style="font-weight:bold; margin-bottom:6px;">Danh sách các khoản chi phát sinh / vượt dự kiến và lý do:</p>
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+                        <thead>
+                            <tr>
+                                <th style="border:1px solid #000; padding:6px; width:5%;">STT</th>
+                                <th style="border:1px solid #000; padding:6px; width:25%;">Nội dung khoản chi</th>
+                                <th style="border:1px solid #000; padding:6px; width:16%;">Phân loại</th>
+                                <th style="border:1px solid #000; padding:6px; width:12%;">Dự kiến</th>
+                                <th style="border:1px solid #000; padding:6px; width:12%;">Thực chi</th>
+                                <th style="border:1px solid #000; padding:6px; width:30%;">Lý do tường trình</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                    <p>Tôi xin cam đoan các nội dung tường trình trên là đúng sự thật.</p>
+                    <div style="text-align:right; margin-top:25px;">
+                        Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}<br>
+                        <b>Người viết tường trình</b><br><br><br>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openPrintPreview(title, html, canPrint = true) {
+            currentPreviewHtml = html;
+            document.getElementById('preview-modal-title').innerText = title;
+            document.getElementById('print-preview-body').innerHTML = html;
+            document.getElementById('btn-preview-do-print').style.display = canPrint ? 'block' : 'none';
+            document.getElementById('modal-print-preview').style.display = 'block';
+        }
+        function closePrintPreview() { document.getElementById('modal-print-preview').style.display = 'none'; }
+        function printCurrentPreview() { printViaIframe(currentPreviewHtml); }
+
+        function previewWeeklyReport() {
+            const isSunday = getGMT7Date().getDay() === 0;
+            openPrintPreview('XEM TRƯỚC BÁO CÁO CHI TIÊU TUẦN', buildWeeklyReportHTML(), isSunday);
+        }
+        function printWeeklyReport() {
+            if (getGMT7Date().getDay() !== 0) {
+                return alert('⚠️ Báo cáo chi tiêu tuần chỉ được phép in vào ngày Chúa nhật kết thúc tuần!\nBạn có thể bấm "Xem trước Báo Cáo" để kiểm tra trước.');
+            }
+            printViaIframe(buildWeeklyReportHTML());
+        }
+
+        function previewAnomalyReport(dayKey) {
+            openPrintPreview('XEM TRƯỚC BẢN TƯỜNG TRÌNH', buildAnomalyReportHTML(dayKey), true);
+        }
+        function printAnomalyReport(dayKey) {
+            const stats = getDayStatsAndAnomalies(dayKey);
+            const missing = stats.anomalies.some(a => !(anomalyReasonsCache[a.key] || '').trim());
+            if (missing && !confirm('Có khoản bất thường chưa nhập lý do. Bạn vẫn muốn in bản tường trình?')) return;
+            printViaIframe(buildAnomalyReportHTML(dayKey));
+        }
+
+        function printViaIframe(innerHtml) {
+            let old = document.getElementById('support-print-frame');
+            if (old) old.remove();
+            let iframe = document.createElement('iframe');
+            iframe.id = 'support-print-frame';
+            iframe.style.position = 'fixed';
+            iframe.style.left = '-9999px';
+            iframe.style.width = '210mm';
+            iframe.style.height = '297mm';
+            document.body.appendChild(iframe);
+
+            let doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><style>@page{size:A4;margin:15mm;} body{margin:0;padding:0;font-family:"Times New Roman",serif;font-size:14px;}</style></head><body>${innerHtml}</body></html>`);
+            doc.close();
+            setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 250);
         }
 // --- KẾT THÚC CHỈNH SỬA MODULE JAVASCRIPT ---
     </script>
